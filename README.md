@@ -5,19 +5,22 @@ Interface web em React para o AeroGym, sistema acadêmico de gestão de academia
 ## Recursos da interface
 
 - Página inicial de apresentação do AeroGym.
-- Tela de login integrada à API, com indicação visual das credenciais de demonstração para avaliação acadêmica.
-- Painel administrativo protegido por sessão, com listagem, cadastro, edição e desativação de usuários.
+- Tela de login integrada à API, com navegação para painéis de administrador ou aluno.
+- Painel administrativo protegido por sessão com gestão de usuários, alunos, administradores, planos, exercícios, matrículas, treinos, pagamentos e controle de acesso.
+- Painel do aluno com plano, vencimento e ficha de treino atual.
 - Navegação entre páginas com React Router e componentes reutilizáveis.
 - Layout responsivo para telas de celular e desktop.
 
-O cadastro de um usuário associa a conta a uma pessoa já existente no banco de dados.
+O cadastro de alunos e administradores cria primeiro a pessoa e depois a conta associada, seguindo os endpoints disponíveis no backend.
 
 ## Organização
 
-As páginas ficam em `src/paginas`, os componentes reutilizáveis em `src/componentes` e as chamadas HTTP em `src/servicos`. O projeto usa React, React Router, Vite e CSS.
+As páginas ficam em `src/paginas`, os componentes reutilizáveis em `src/componentes` e as chamadas HTTP em `src/servicos/servicoRequisicoes.js`. O projeto usa React, React Router, Vite e CSS.
 
-## Escopo atual
+## Integração com a API
 
-A interface integrada ao backend cobre autenticação e gerenciamento de usuários. As áreas de planos, pagamentos, treinos e controle de acesso ainda não estão disponíveis nesta versão web.
+A API local é encaminhada pelo proxy do Vite para `http://localhost:8080`. Em produção, configure `VITE_API_URL` com a origem do backend. As chamadas autenticadas enviam o token da sessão no cabeçalho `Authorization`.
 
-A API REST está no repositório [Back-AeroGym](https://github.com/evandrolopes000777/prg03projetoEvandro). A coleção Postman para validar seus endpoints está em `colecoes/Colecao_AeroGym.postman_collection.json`.
+As respostas administrativas de `/api/pessoas` incluem o CPF. O formulário de edição usa esse valor retornado pelo backend, e as tabelas administrativas o exibem formatado.
+
+A API REST está no repositório [Back-AeroGym](https://github.com/evandrolopes000777/prg03projetoEvandro). A coleção Postman está em `colecoes/Colecao_AeroGym.postman_collection.json`.

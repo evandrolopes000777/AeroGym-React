@@ -1,4 +1,5 @@
-const API_BASE = import.meta.env.VITE_API_URL || '/api'
+const API_BASE = import.meta.env.DEV ? '/api' : import.meta.env.VITE_API_URL || '/api'
+export const EVENTO_SESSAO_INVALIDA = 'aerogym:sessao-invalida'
 
 async function requisitar(caminho, opcoes = {}) {
   const token = sessionStorage.getItem('aerogym.token')
@@ -13,42 +14,73 @@ async function requisitar(caminho, opcoes = {}) {
   }
 
   const texto = await resposta.text()
-  const dados = texto ? JSON.parse(texto) : null
+  let dados = null
+  if (texto) {
+    try { dados = JSON.parse(texto) }
+    catch { dados = { mensagem: texto } }
+  }
   if (!resposta.ok) {
     throw new Error(dados?.mensagem || dados?.detail || 'Não foi possível processar a solicitação.')
   }
   return dados
 }
 
+function enviarJson(caminho, method, dados) {
+  return requisitar(caminho, { method, body: JSON.stringify(dados) })
+}
+
 export function autenticar(login, senha) {
-  return requisitar('/usuarios/login', {
-    method: 'POST',
-    body: JSON.stringify({ login, senha }),
-  })
+  return enviarJson('/usuarios/login', 'POST', { login, senha })
 }
 
-export function listarUsuarios() {
-  return requisitar('/usuarios')
-}
+export function listarUsuarios() { return requisitar('/usuarios') }
+export function buscarUsuario(id) { return requisitar('/usuarios/' + id) }
+export function cadastrarUsuario(usuario) { return enviarJson('/usuarios', 'POST', usuario) }
+export function atualizarUsuario(id, usuario) { return enviarJson('/usuarios/' + id, 'PUT', usuario) }
+export function desativarUsuario(id) { return requisitar('/usuarios/' + id, { method: 'DELETE' }) }
+export function encerrarSessao() { return requisitar('/usuarios/sessao', { method: 'DELETE' }) }
 
-export function cadastrarUsuario(usuario) {
-  return requisitar('/usuarios', {
-    method: 'POST',
-    body: JSON.stringify(usuario),
-  })
+export function listarPessoas(nome = '') {
+  const filtro = nome.trim() ? '?nome=' + encodeURIComponent(nome.trim()) : ''
+  return requisitar('/pessoas' + filtro)
 }
+export function buscarPessoa(id) { return requisitar('/pessoas/' + id) }
+export function cadastrarPessoa(pessoa) { return enviarJson('/pessoas', 'POST', pessoa) }
+export function atualizarPessoa(id, pessoa) { return enviarJson('/pessoas/' + id, 'PUT', pessoa) }
+export function desativarPessoa(id) { return requisitar('/pessoas/' + id, { method: 'DELETE' }) }
 
-export function atualizarUsuario(id, usuario) {
-  return requisitar('/usuarios/' + id, {
-    method: 'PUT',
-    body: JSON.stringify(usuario),
-  })
-}
+export function listarPlanos() { return requisitar('/planos') }
+export function buscarPlano(id) { return requisitar('/planos/' + id) }
+export function cadastrarPlano(plano) { return enviarJson('/planos', 'POST', plano) }
+export function atualizarPlano(id, plano) { return enviarJson('/planos/' + id, 'PUT', plano) }
+export function desativarPlano(id) { return requisitar('/planos/' + id, { method: 'DELETE' }) }
 
-export function desativarUsuario(id) {
-  return requisitar('/usuarios/' + id, { method: 'DELETE' })
-}
+export function listarExercicios() { return requisitar('/exercicios') }
+export function buscarExercicio(id) { return requisitar('/exercicios/' + id) }
+export function cadastrarExercicio(exercicio) { return enviarJson('/exercicios', 'POST', exercicio) }
+export function atualizarExercicio(id, exercicio) { return enviarJson('/exercicios/' + id, 'PUT', exercicio) }
+export function desativarExercicio(id) { return requisitar('/exercicios/' + id, { method: 'DELETE' }) }
 
-export function encerrarSessao() {
-  return requisitar('/usuarios/sessao', { method: 'DELETE' })
-}
+export function listarMatriculas() { return requisitar('/planos-alunos') }
+export function listarMatriculasDoAluno(alunoId) { return requisitar('/planos-alunos/aluno/' + alunoId) }
+export function buscarMatricula(id) { return requisitar('/planos-alunos/' + id) }
+export function cadastrarMatricula(matricula) { return enviarJson('/planos-alunos', 'POST', matricula) }
+export function atualizarMatricula(id, matricula) { return enviarJson('/planos-alunos/' + id, 'PUT', matricula) }
+export function cancelarMatricula(id) { return requisitar('/planos-alunos/' + id, { method: 'DELETE' }) }
+
+export function listarPagamentos() { return requisitar('/pagamentos') }
+export function listarPagamentosDoAluno(alunoId) { return requisitar('/pagamentos/aluno/' + alunoId) }
+export function buscarPagamento(id) { return requisitar('/pagamentos/' + id) }
+export function registrarPagamento(pagamento) { return enviarJson('/pagamentos', 'POST', pagamento) }
+export function atualizarPagamento(id, pagamento) { return enviarJson('/pagamentos/' + id, 'PUT', pagamento) }
+export function estornarPagamento(id) { return requisitar('/pagamentos/' + id, { method: 'DELETE' }) }
+
+export function listarFichasTreino() { return requisitar('/fichas-treino') }
+export function listarFichasDoAluno(alunoId) { return requisitar('/fichas-treino/aluno/' + alunoId) }
+export function buscarFichaAtual(alunoId) { return requisitar('/fichas-treino/aluno/' + alunoId + '/atual') }
+export function buscarFichaTreino(id) { return requisitar('/fichas-treino/' + id) }
+export function cadastrarFichaTreino(ficha) { return enviarJson('/fichas-treino', 'POST', ficha) }
+export function atualizarFichaTreino(id, ficha) { return enviarJson('/fichas-treino/' + id, 'PUT', ficha) }
+export function desativarFichaTreino(id) { return requisitar('/fichas-treino/' + id, { method: 'DELETE' }) }
+
+export function verificarAcesso(alunoId) { return requisitar('/controle-acesso/aluno/' + alunoId) }
