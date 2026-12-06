@@ -19,13 +19,9 @@ export default function PaginaLogin() {
     try {
       const resposta = await autenticar(login.trim(), senha)
       const usuario = resposta.usuario
-      if (usuario.perfil !== 'ADMIN') {
-        atualizarErro('O painel administrativo está disponível apenas para administradores.')
-        return
-      }
       sessionStorage.setItem('aerogym.usuario', JSON.stringify(usuario))
       sessionStorage.setItem('aerogym.token', resposta.token)
-      navegar('/paineladm')
+      navegar(usuario.perfil === 'ADMIN' ? '/paineladm' : '/painelaluno')
     } catch (erroRequisicao) {
       atualizarErro(erroRequisicao.message)
     } finally {
