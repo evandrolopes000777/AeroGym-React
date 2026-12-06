@@ -20,6 +20,15 @@ async function requisitar(caminho, opcoes = {}) {
     catch { dados = { mensagem: texto } }
   }
   if (!resposta.ok) {
+    const sessaoInvalidada = resposta.status === 401 && token
+      && !['/usuarios/login', '/usuarios/sessao'].includes(caminho)
+    if (sessaoInvalidada) {
+      const haviaToken = Boolean(sessionStorage.getItem('aerogym.token'))
+      sessionStorage.removeItem('aerogym.usuario')
+      sessionStorage.removeItem('aerogym.token')
+      if (haviaToken) window.dispatchEvent(new Event(EVENTO_SESSAO_INVALIDA))
+      throw new Error('Sua sessão não está mais ativa. Faça login novamente.')
+    }
     throw new Error(dados?.mensagem || dados?.detail || 'Não foi possível processar a solicitação.')
   }
   return dados

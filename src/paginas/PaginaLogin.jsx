@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
 import { autenticar } from '../servicos/servicoRequisicoes.js'
 
@@ -7,9 +7,12 @@ const credenciaisTeste = import.meta.env.VITE_TEST_CREDENTIALS
 
 export default function PaginaLogin() {
   const navegar = useNavigate()
+  const localizacao = useLocation()
   const [login, atualizarLogin] = useState('')
   const [senha, atualizarSenha] = useState('')
-  const [erro, atualizarErro] = useState('')
+  const [erro, atualizarErro] = useState(() => localizacao.state?.sessaoInvalida
+    ? 'Sua sessão não está mais ativa. Faça login novamente.'
+    : '')
   const [carregando, atualizarCarregando] = useState(false)
 
   async function enviarFormulario(evento) {
