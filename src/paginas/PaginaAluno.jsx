@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
-import { buscarFichaAtual, listarMatriculasDoAluno } from '../servicos/servicoRequisicoes.js'
+import {
+  buscarFichaAtual, listarMatriculasDoAluno, listarPagamentosDoAluno, verificarAcesso,
+} from '../servicos/servicoRequisicoes.js'
 
 function lerUsuario() {
   try { return JSON.parse(sessionStorage.getItem('aerogym.usuario') || 'null') }
@@ -18,6 +20,8 @@ export default function PaginaAluno() {
   const alunoId = usuario?.pessoa?.id
   const [matricula, atualizarMatricula] = useState(null)
   const [ficha, atualizarFicha] = useState(null)
+  const [pagamentos, atualizarPagamentos] = useState([])
+  const [acesso, atualizarAcesso] = useState(null)
   const [carregando, atualizarCarregando] = useState(true)
   const [erro, atualizarErro] = useState('')
 
@@ -29,14 +33,22 @@ export default function PaginaAluno() {
         atualizarCarregando(false)
         return
       }
-      const [resultadoMatricula, resultadoFicha] = await Promise.allSettled([
+      const [resultadoMatricula, resultadoFicha, resultadoPagamentos, resultadoAcesso] = await Promise.allSettled([
         listarMatriculasDoAluno(alunoId), buscarFichaAtual(alunoId),
+        listarPagamentosDoAluno(alunoId, true), verificarAcesso(alunoId),
       ])
       if (cancelado) return
+      const falhas = []
       if (resultadoMatricula.status === 'fulfilled') {
         atualizarMatricula(resultadoMatricula.value.find((item) => item.ativo) || null)
-      } else atualizarErro(resultadoMatricula.reason.message)
+      } else falhas.push(resultadoMatricula.reason.message)
       if (resultadoFicha.status === 'fulfilled') atualizarFicha(resultadoFicha.value)
+      if (resultadoPagamentos.status === 'fulfilled') {
+        atualizarPagamentos([...resultadoPagamentos.value].sort((a, b) => (b.dataPagamento || '').localeCompare(a.dataPagamento || '')))
+      } else falhas.push(resultadoPagamentos.reason.message)
+      if (resultadoAcesso.status === 'fulfilled') atualizarAcesso(resultadoAcesso.value)
+      else falhas.push(resultadoAcesso.reason.message)
+      if (falhas.length) atualizarErro(falhas.join(' '))
       atualizarCarregando(false)
     }
     carregar()
@@ -72,6 +84,22 @@ export default function PaginaAluno() {
               </tr>)}</tbody>
             </table></div>
           </> : <p>Nenhuma ficha de treino atual foi encontrada.</p>}
+        </section>
+        <section className="secao-usuario" aria-labelledby="titulo-financeiro-aluno">
+          <h2 id="titulo-financeiro-aluno">Pagamentos e acesso</h2>
+          <p><strong>Acesso:</strong> {acesso?.acessoLiberado ? 'Liberado' : acesso ? 'Bloqueado' : 'Indisponível'}</p>
+          {acesso?.mensagem && <p>{acesso.mensagem}</p>}
+          <div className="rolagem-tabela"><table className="tabela-dados">
+            <thead><tr><th>Data</th><th>Plano</th><th>Valor</th><th>Forma</th><th>Situação</th></tr></thead>
+            <tbody>{pagamentos.map((pagamento) => <tr key={pagamento.id}>
+              <td data-label="Data">{dataLocal(pagamento.dataPagamento)}</td>
+              <td data-label="Plano">{pagamento.plano?.nome || 'Plano não vinculado'}</td>
+              <td data-label="Valor">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pagamento.valor)}</td>
+              <td data-label="Forma">{pagamento.formaPagamento}</td>
+              <td data-label="Situação">{pagamento.ativo ? 'Confirmado' : 'Estornado'}</td>
+            </tr>)}</tbody>
+          </table>
+          {!pagamentos.length && <p>Nenhum pagamento registrado.</p>}</div>
         </section>
       </>}
     </main>
