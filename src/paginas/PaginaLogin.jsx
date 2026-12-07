@@ -3,7 +3,10 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
 import { autenticar } from '../servicos/servicoRequisicoes.js'
 
-const credenciaisTeste = import.meta.env.VITE_TEST_CREDENTIALS
+const credenciaisTeste = {
+  login: import.meta.env.VITE_TEST_LOGIN || 'admin@aerogym.local',
+  senha: import.meta.env.VITE_TEST_PASSWORD || 'SenhaSuperForte',
+}
 
 export default function PaginaLogin() {
   const navegar = useNavigate()
@@ -12,7 +15,9 @@ export default function PaginaLogin() {
   const [senha, atualizarSenha] = useState('')
   const [erro, atualizarErro] = useState(() => localizacao.state?.sessaoInvalida
     ? 'Sua sessão não está mais ativa. Faça login novamente.'
-    : '')
+    : localizacao.state?.sessaoAlterada
+      ? 'Sua conta foi atualizada. Entre novamente com suas novas credenciais.'
+      : '')
   const [carregando, atualizarCarregando] = useState(false)
 
   async function enviarFormulario(evento) {

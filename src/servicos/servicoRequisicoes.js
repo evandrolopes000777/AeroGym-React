@@ -1,7 +1,12 @@
-const API_BASE = import.meta.env.DEV ? '/api' : import.meta.env.VITE_API_URL || '/api'
+const API_BASE = import.meta.env.DEV
+  ? '/api'
+  : (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
 export const EVENTO_SESSAO_INVALIDA = 'aerogym:sessao-invalida'
 
 async function requisitar(caminho, opcoes = {}) {
+  if (!API_BASE) {
+    throw new Error('A API não está configurada. Defina VITE_API_URL com o endereço público do backend.');
+  }
   const token = sessionStorage.getItem('aerogym.token')
   const headers = { 'Content-Type': 'application/json', ...opcoes.headers }
   if (token) headers.Authorization = 'Bearer ' + token
@@ -47,6 +52,7 @@ export function buscarUsuario(id) { return requisitar('/usuarios/' + id) }
 export function cadastrarUsuario(usuario) { return enviarJson('/usuarios', 'POST', usuario) }
 export function atualizarUsuario(id, usuario) { return enviarJson('/usuarios/' + id, 'PUT', usuario) }
 export function desativarUsuario(id) { return requisitar('/usuarios/' + id, { method: 'DELETE' }) }
+export function desativarAluno(id) { return requisitar('/usuarios/' + id + '/aluno', { method: 'DELETE' }) }
 export function encerrarSessao() { return requisitar('/usuarios/sessao', { method: 'DELETE' }) }
 
 export function listarPessoas(nome = '') {
@@ -77,8 +83,12 @@ export function cadastrarMatricula(matricula) { return enviarJson('/planos-aluno
 export function atualizarMatricula(id, matricula) { return enviarJson('/planos-alunos/' + id, 'PUT', matricula) }
 export function cancelarMatricula(id) { return requisitar('/planos-alunos/' + id, { method: 'DELETE' }) }
 
-export function listarPagamentos() { return requisitar('/pagamentos') }
-export function listarPagamentosDoAluno(alunoId) { return requisitar('/pagamentos/aluno/' + alunoId) }
+export function listarPagamentos(incluirInativos = false) {
+  return requisitar('/pagamentos' + (incluirInativos ? '?incluirInativos=true' : ''))
+}
+export function listarPagamentosDoAluno(alunoId, incluirInativos = false) {
+  return requisitar('/pagamentos/aluno/' + alunoId + (incluirInativos ? '?incluirInativos=true' : ''))
+}
 export function buscarPagamento(id) { return requisitar('/pagamentos/' + id) }
 export function registrarPagamento(pagamento) { return enviarJson('/pagamentos', 'POST', pagamento) }
 export function atualizarPagamento(id, pagamento) { return enviarJson('/pagamentos/' + id, 'PUT', pagamento) }
