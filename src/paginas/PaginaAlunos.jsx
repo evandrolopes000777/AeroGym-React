@@ -3,8 +3,8 @@ import CabecalhoGestao from '../componentes/CabecalhoGestao.jsx'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
 import { formatarCpf } from '../servicos/formatadores.js'
 import {
-  atualizarUsuario, cadastrarPessoa, cadastrarUsuario, desativarPessoa,
-  desativarUsuario, listarPessoas, listarUsuarios, atualizarPessoa,
+  atualizarUsuario, cadastrarPessoa, cadastrarUsuario, desativarAluno,
+  listarPessoas, listarUsuarios, atualizarPessoa,
 } from '../servicos/servicoRequisicoes.js'
 
 const FORMULARIO_VAZIO = { nome: '', cpf: '', telefone: '', dataNascimento: '', login: '', senha: '' }
@@ -123,8 +123,7 @@ export default function PaginaAlunos() {
     atualizarErro('')
     atualizarSucesso('')
     try {
-      await desativarUsuario(aluno.id)
-      if (aluno.pessoa?.id) await desativarPessoa(aluno.pessoa.id)
+      await desativarAluno(aluno.id)
       atualizarSucesso('Aluno desativado.')
       atualizarVersao((atual) => atual + 1)
     } catch (falha) { atualizarErro(falha.message) }

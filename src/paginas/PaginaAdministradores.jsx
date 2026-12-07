@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import CabecalhoGestao from '../componentes/CabecalhoGestao.jsx'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
 import { formatarCpf } from '../servicos/formatadores.js'
 import { atualizarPessoa, atualizarUsuario, cadastrarPessoa, cadastrarUsuario, desativarUsuario, listarPessoas, listarUsuarios } from '../servicos/servicoRequisicoes.js'
 
-const FORMULARIO_VAZIO = { nome: '', login: '', senha: '' }
+const FORMULARIO_VAZIO = { nome: '', cpf: '', telefone: '', dataNascimento: '', login: '', senha: '' }
 
 function ontem() {
   const data = new Date()
@@ -12,10 +13,13 @@ function ontem() {
   return [data.getFullYear(), String(data.getMonth() + 1).padStart(2, '0'), String(data.getDate()).padStart(2, '0')].join('-')
 }
 
-function cpfAleatorio() { return String(Math.floor(Math.random() * 100000000000)).padStart(11, '0') }
-
 export default function PaginaAdministradores() {
+  const navegar = useNavigate()
   const [administradores, atualizarAdministradores] = useState([])
+  const [usuarioLogado] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('aerogym.usuario') || 'null') }
+    catch { return null }
+  })
   const [pesquisa, atualizarPesquisa] = useState('')
   const [formulario, atualizarFormulario] = useState(FORMULARIO_VAZIO)
   const [emEdicao, atualizarEmEdicao] = useState(null)
@@ -47,7 +51,11 @@ export default function PaginaAdministradores() {
     atualizarEmEdicao(admin)
     atualizarEditarDadosPessoa(false)
     atualizarPessoaPendente(null)
-    atualizarFormulario({ nome: admin.pessoa?.nome || '', cpf: admin.pessoa?.cpf?.replace(/\D/g, '') || '', login: admin.login || '', senha: '' })
+    atualizarFormulario({
+      nome: admin.pessoa?.nome || '', cpf: admin.pessoa?.cpf?.replace(/\D/g, '') || '',
+      telefone: admin.pessoa?.telefone || '', dataNascimento: admin.pessoa?.dataNascimento || '',
+      login: admin.login || '', senha: '',
+    })
   }
 
   function limpar() {
@@ -69,21 +77,28 @@ export default function PaginaAdministradores() {
         if (editarDadosPessoa) {
           await atualizarPessoa(emEdicao.pessoa.id, {
             nome: formulario.nome.trim(), cpf: formulario.cpf,
-            telefone: emEdicao.pessoa?.telefone || '',
-            dataNascimento: emEdicao.pessoa?.dataNascimento || null,
+            telefone: formulario.telefone.trim(),
+            dataNascimento: formulario.dataNascimento,
             isAdministrador: true,
           })
         }
         await atualizarUsuario(emEdicao.id, {
           login: formulario.login.trim(), senha: formulario.senha || undefined, perfil: 'ADMIN',
         })
-        atualizarSucesso(editarDadosPessoa ? 'Conta e nome da pessoa atualizados.' : 'Dados da conta atualizados.')
+        const usuarioAtual = JSON.parse(sessionStorage.getItem('aerogym.usuario') || 'null')
+        if (emEdicao.id === usuarioAtual?.id) {
+          sessionStorage.removeItem('aerogym.usuario')
+          sessionStorage.removeItem('aerogym.token')
+          navegar('/formulario', { replace: true, state: { sessaoAlterada: true } })
+          return
+        }
+        atualizarSucesso(editarDadosPessoa ? 'Conta e dados pessoais atualizados.' : 'Dados da conta atualizados.')
       } else {
         let pessoa = pessoaPendente
         if (!pessoa) {
           pessoa = await cadastrarPessoa({
-            nome: formulario.nome.trim(), cpf: cpfAleatorio(), telefone: '00000000000',
-            dataNascimento: ontem(), isAdministrador: true,
+            nome: formulario.nome.trim(), cpf: formulario.cpf, telefone: formulario.telefone.trim(),
+            dataNascimento: formulario.dataNascimento, isAdministrador: true,
           })
           atualizarPessoaPendente(pessoa)
         }
@@ -125,16 +140,25 @@ export default function PaginaAdministradores() {
         <h2 id="titulo-form-admin">{emEdicao ? 'Editar conta do administrador' : 'Cadastrar administrador'}</h2>
         <form className="formulario-usuario" onSubmit={salvar}>
           {emEdicao && <label className="opcao-dados-pessoais"><input type="checkbox" checked={editarDadosPessoa}
-            onChange={(e) => atualizarEditarDadosPessoa(e.target.checked)} /> Atualizar também o nome da pessoa</label>}
+            onChange={(e) => atualizarEditarDadosPessoa(e.target.checked)} /> Atualizar também os dados pessoais</label>}
           <label className="campo-formulario">Nome
             <input required maxLength="150" disabled={pessoaBloqueada} value={formulario.nome}
               onChange={(e) => atualizarFormulario({ ...formulario, nome: e.target.value })} />
           </label>
-          {emEdicao && <label className="campo-formulario">CPF (11 dígitos)
-            <input required={editarDadosPessoa} pattern="[0-9]{11}" inputMode="numeric" maxLength="11"
-              disabled={!editarDadosPessoa} value={formulario.cpf}
+          <label className="campo-formulario">CPF (11 dígitos)
+            <input required pattern="[0-9]{11}" inputMode="numeric" maxLength="11" disabled={pessoaBloqueada}
+              value={formulario.cpf}
               onChange={(e) => atualizarFormulario({ ...formulario, cpf: e.target.value.replace(/\D/g, '').slice(0, 11) })} />
-          </label>}
+          </label>
+          <label className="campo-formulario">Telefone
+            <input pattern="[0-9()+ -]{8,20}" maxLength="20" disabled={pessoaBloqueada}
+              value={formulario.telefone}
+              onChange={(e) => atualizarFormulario({ ...formulario, telefone: e.target.value })} />
+          </label>
+          <label className="campo-formulario">Data de nascimento
+            <input type="date" required max={ontem()} disabled={pessoaBloqueada} value={formulario.dataNascimento}
+              onChange={(e) => atualizarFormulario({ ...formulario, dataNascimento: e.target.value })} />
+          </label>
           <label className="campo-formulario">Login
             <input required maxLength="100" autoComplete="username" value={formulario.login}
               onChange={(e) => atualizarFormulario({ ...formulario, login: e.target.value })} />
@@ -161,7 +185,9 @@ export default function PaginaAdministradores() {
             <td data-label="CPF">{formatarCpf(admin.pessoa?.cpf)}</td>
             <td data-label="Login">{admin.login}</td><td data-label="Ações" className="acoes-tabela">
               <button className="botao botao-editar" type="button" onClick={() => editar(admin)}>Editar</button>
-              <button className="botao botao-excluir" type="button" onClick={() => desativar(admin)}>Desativar</button>
+              <button className="botao botao-excluir" type="button" disabled={admin.id === usuarioLogado?.id}
+                title={admin.id === usuarioLogado?.id ? 'Não é possível desativar a própria conta.' : undefined}
+                onClick={() => desativar(admin)}>Desativar</button>
             </td>
           </tr>)}</tbody>
         </table>

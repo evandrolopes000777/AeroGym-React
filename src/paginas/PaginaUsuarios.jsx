@@ -82,6 +82,12 @@ export default function PaginaAdmin() {
     try {
       if (usuarioEmEdicao) {
         const atualizado = await atualizarUsuario(usuarioEmEdicao.id, dados)
+        if (atualizado.id === usuarioLogado?.id) {
+          sessionStorage.removeItem('aerogym.usuario')
+          sessionStorage.removeItem('aerogym.token')
+          navegar('/formulario', { replace: true, state: { sessaoAlterada: true } })
+          return
+        }
         atualizarUsuarios((atuais) => atuais.map((item) => item.id === atualizado.id ? atualizado : item))
       } else {
         const criado = await cadastrarUsuario(dados)
