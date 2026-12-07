@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import CabecalhoGestao from '../componentes/CabecalhoGestao.jsx'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
-import { cadastrarMatricula, cancelarMatricula, listarMatriculas, listarPessoas, listarPlanos } from '../servicos/servicoRequisicoes.js'
+import {
+  atualizarMatricula, cadastrarMatricula, cancelarMatricula, listarMatriculas,
+  listarPessoas, listarPlanos,
+} from '../servicos/servicoRequisicoes.js'
 
 const hoje = () => {
   const data = new Date()
@@ -21,6 +24,7 @@ export default function PaginaMatriculas() {
   const [alunoId, atualizarAlunoId] = useState('')
   const [planoId, atualizarPlanoId] = useState('')
   const [dataInicio, atualizarDataInicio] = useState(hoje())
+  const [matriculaEmEdicao, atualizarMatriculaEmEdicao] = useState(null)
   const [erro, atualizarErro] = useState('')
   const [sucesso, atualizarSucesso] = useState('')
   const [carregando, atualizarCarregando] = useState(true)
@@ -48,14 +52,39 @@ export default function PaginaMatriculas() {
     atualizarSucesso('')
     atualizarSalvando(true)
     try {
-      await cadastrarMatricula({ alunoId: Number(alunoId), planoId: Number(planoId), dataInicio })
-      atualizarSucesso('Aluno matriculado com sucesso.')
+      const dados = { alunoId: Number(alunoId), planoId: Number(planoId), dataInicio }
+      if (matriculaEmEdicao) {
+        await atualizarMatricula(matriculaEmEdicao.id, dados)
+        atualizarSucesso('Matrícula atualizada e vencimento recalculado.')
+      } else {
+        await cadastrarMatricula(dados)
+        atualizarSucesso('Aluno matriculado com sucesso.')
+      }
       atualizarAlunoId('')
       atualizarPlanoId('')
       atualizarDataInicio(hoje())
+      atualizarMatriculaEmEdicao(null)
       atualizarVersao((atual) => atual + 1)
     } catch (falha) { atualizarErro(falha.message) }
     finally { atualizarSalvando(false) }
+  }
+
+  function editar(matricula) {
+    atualizarErro('')
+    atualizarSucesso('')
+    atualizarMatriculaEmEdicao(matricula)
+    atualizarAlunoId(String(matricula.aluno?.id || ''))
+    atualizarPlanoId(String(matricula.plano?.id || ''))
+    atualizarDataInicio(matricula.dataInicio || hoje())
+  }
+
+  function limparFormulario() {
+    atualizarMatriculaEmEdicao(null)
+    atualizarAlunoId('')
+    atualizarPlanoId('')
+    atualizarDataInicio(hoje())
+    atualizarErro('')
+    atualizarSucesso('')
   }
 
   async function cancelar(matricula) {
@@ -76,10 +105,10 @@ export default function PaginaMatriculas() {
       {erro && <p className="mensagem-erro" role="alert">{erro}</p>}
       {sucesso && <p className="mensagem-sucesso" role="status">{sucesso}</p>}
       <section className="secao-usuario" aria-labelledby="titulo-form-matricula">
-        <h2 id="titulo-form-matricula">Matricular aluno</h2>
+        <h2 id="titulo-form-matricula">{matriculaEmEdicao ? 'Editar matrícula' : 'Matricular aluno'}</h2>
         <form className="formulario-usuario" onSubmit={salvar}>
           <label className="campo-formulario">Aluno
-            <select required value={alunoId} onChange={(e) => atualizarAlunoId(e.target.value)}>
+            <select required disabled={Boolean(matriculaEmEdicao)} value={alunoId} onChange={(e) => atualizarAlunoId(e.target.value)}>
               <option value="">Selecione um aluno</option>
               {alunos.map((aluno) => <option key={aluno.id} value={aluno.id}>{aluno.nome} · ID {aluno.id}</option>)}
             </select>
@@ -94,7 +123,10 @@ export default function PaginaMatriculas() {
             <input type="date" required max={hoje()} value={dataInicio} onChange={(e) => atualizarDataInicio(e.target.value)} />
           </label>
           <div className="acoes-formulario">
-            <button className="botao botao-primario" type="submit" disabled={salvando}>{salvando ? 'Salvando...' : 'Matricular aluno'}</button>
+            <button className="botao botao-primario" type="submit" disabled={salvando}>
+              {salvando ? 'Salvando...' : matriculaEmEdicao ? 'Salvar matrícula' : 'Matricular aluno'}
+            </button>
+            {matriculaEmEdicao && <button className="botao" type="button" onClick={limparFormulario}>Cancelar edição</button>}
           </div>
         </form>
       </section>
@@ -105,6 +137,7 @@ export default function PaginaMatriculas() {
             <td data-label="ID">{matricula.id}</td><td data-label="Aluno">{matricula.aluno?.nome || '—'}</td>
             <td data-label="Plano">{matricula.plano?.nome || '—'}</td><td data-label="Início">{dataLocal(matricula.dataInicio)}</td>
             <td data-label="Vencimento">{dataLocal(matricula.dataVencimento)}</td><td data-label="Ações" className="acoes-tabela">
+              <button className="botao botao-editar" type="button" onClick={() => editar(matricula)}>Editar</button>
               <button className="botao botao-excluir" type="button" onClick={() => cancelar(matricula)}>Cancelar matrícula</button>
             </td>
           </tr>)}</tbody>
