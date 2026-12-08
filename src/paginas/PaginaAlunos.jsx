@@ -3,7 +3,7 @@ import CabecalhoGestao from '../componentes/CabecalhoGestao.jsx'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
 import { formatarCpf } from '../servicos/formatadores.js'
 import {
-  atualizarUsuario, cadastrarPessoa, cadastrarUsuario, desativarAluno,
+  atualizarUsuario, cadastrarAluno, desativarAluno,
   listarPessoas, listarUsuarios, atualizarPessoa,
 } from '../servicos/servicoRequisicoes.js'
 
@@ -27,7 +27,6 @@ export default function PaginaAlunos() {
   const [formulario, atualizarFormulario] = useState(FORMULARIO_VAZIO)
   const [emEdicao, atualizarEmEdicao] = useState(null)
   const [editarDadosPessoa, atualizarEditarDadosPessoa] = useState(false)
-  const [pessoaPendente, atualizarPessoaPendente] = useState(null)
   const [erro, atualizarErro] = useState('')
   const [sucesso, atualizarSucesso] = useState('')
   const [carregando, atualizarCarregando] = useState(true)
@@ -54,7 +53,6 @@ export default function PaginaAlunos() {
     atualizarFormulario(FORMULARIO_VAZIO)
     atualizarEmEdicao(null)
     atualizarEditarDadosPessoa(false)
-    atualizarPessoaPendente(null)
     atualizarErro('')
     atualizarSucesso('')
   }
@@ -64,7 +62,6 @@ export default function PaginaAlunos() {
     atualizarSucesso('')
     atualizarEmEdicao(aluno)
     atualizarEditarDadosPessoa(false)
-    atualizarPessoaPendente(null)
     atualizarFormulario({
       nome: aluno.pessoa?.nome || '', cpf: aluno.pessoa?.cpf?.replace(/\D/g, '') || '', telefone: aluno.pessoa?.telefone || '',
       dataNascimento: aluno.pessoa?.dataNascimento || '', login: aluno.login || '', senha: '',
@@ -90,24 +87,11 @@ export default function PaginaAlunos() {
         })
         atualizarSucesso(editarDadosPessoa ? 'Conta e dados pessoais atualizados.' : 'Dados da conta atualizados.')
       } else {
-        let pessoa = pessoaPendente
-        if (!pessoa) {
-          pessoa = await cadastrarPessoa({
-            nome: formulario.nome.trim(), cpf: formulario.cpf,
-            telefone: formulario.telefone.trim(), dataNascimento: formulario.dataNascimento,
-            isAdministrador: false,
-          })
-          atualizarPessoaPendente(pessoa)
-        }
-        try {
-          await cadastrarUsuario({
-            login: formulario.login.trim(), senha: formulario.senha,
-            perfil: 'ALUNO', pessoaId: pessoa.id,
-          })
-        } catch (falha) {
-          throw new Error(`Pessoa criada (ID ${pessoa.id}), mas a conta não foi criada: ${falha.message}. Tente novamente para concluir a associação.`, { cause: falha })
-        }
-        atualizarPessoaPendente(null)
+        await cadastrarAluno({
+          nome: formulario.nome.trim(), cpf: formulario.cpf,
+          telefone: formulario.telefone.trim(), dataNascimento: formulario.dataNascimento,
+          login: formulario.login.trim(), senha: formulario.senha,
+        })
         atualizarSucesso('Aluno cadastrado com sucesso.')
       }
       atualizarFormulario(FORMULARIO_VAZIO)
@@ -130,7 +114,7 @@ export default function PaginaAlunos() {
   }
 
   const filtrados = alunos.filter((aluno) => (aluno.pessoa?.nome || '').toLocaleLowerCase().includes(pesquisa.toLocaleLowerCase()))
-  const identidadeBloqueada = Boolean(pessoaPendente || (emEdicao && !editarDadosPessoa))
+  const identidadeBloqueada = Boolean(emEdicao && !editarDadosPessoa)
 
   return <ContainerVidro tipo="pagina-admin pagina-gestao">
     <main>
@@ -139,8 +123,11 @@ export default function PaginaAlunos() {
       {sucesso && <p className="mensagem-sucesso" role="status">{sucesso}</p>}
       <section className="secao-usuario" aria-labelledby="titulo-form-aluno">
         <h2 id="titulo-form-aluno">{emEdicao ? 'Editar conta do aluno' : 'Cadastrar aluno'}</h2>
-        {pessoaPendente && <p className="mensagem-sucesso">Pessoa criada. Complete agora a criação da conta; os dados pessoais foram preservados.</p>}
         <form className="formulario-usuario" onSubmit={salvar}>
+          <label className="campo-formulario">Perfil da conta
+            <input value="Aluno" readOnly aria-readonly="true" />
+          </label>
+          <p className="texto-auxiliar">Os dados pessoais identificam o aluno e são vinculados à conta automaticamente.</p>
           {emEdicao && <label className="opcao-dados-pessoais"><input type="checkbox" checked={editarDadosPessoa}
             onChange={(e) => atualizarEditarDadosPessoa(e.target.checked)} /> Atualizar também os dados pessoais</label>}
           <label className="campo-formulario">Nome
@@ -160,7 +147,7 @@ export default function PaginaAlunos() {
               value={formulario.dataNascimento} onChange={(e) => atualizarFormulario({ ...formulario, dataNascimento: e.target.value })} />
           </label>
           <label className="campo-formulario">Login
-            <input required maxLength="100" autoComplete="username" value={formulario.login}
+            <input required maxLength="50" autoComplete="username" value={formulario.login}
               onChange={(e) => atualizarFormulario({ ...formulario, login: e.target.value })} />
           </label>
           <label className="campo-formulario">Senha {emEdicao && <span>(em branco mantém a senha)</span>}
@@ -170,9 +157,9 @@ export default function PaginaAlunos() {
           </label>
           <div className="acoes-formulario">
             <button className="botao botao-primario" type="submit" disabled={salvando}>
-              {salvando ? 'Salvando...' : emEdicao ? 'Salvar alterações' : pessoaPendente ? 'Concluir cadastro' : 'Cadastrar aluno'}
+              {salvando ? 'Salvando...' : emEdicao ? 'Salvar alterações' : 'Cadastrar aluno'}
             </button>
-            {(emEdicao || pessoaPendente) && <button className="botao" type="button" onClick={limparFormulario}>Cancelar</button>}
+            {emEdicao && <button className="botao" type="button" onClick={limparFormulario}>Cancelar</button>}
           </div>
         </form>
       </section>

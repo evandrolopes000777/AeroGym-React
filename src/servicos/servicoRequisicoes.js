@@ -50,6 +50,7 @@ export function autenticar(login, senha) {
 export function listarUsuarios() { return requisitar('/usuarios') }
 export function buscarUsuario(id) { return requisitar('/usuarios/' + id) }
 export function cadastrarUsuario(usuario) { return enviarJson('/usuarios', 'POST', usuario) }
+export function cadastrarAluno(aluno) { return enviarJson('/usuarios/alunos', 'POST', aluno) }
 export function atualizarUsuario(id, usuario) { return enviarJson('/usuarios/' + id, 'PUT', usuario) }
 export function desativarUsuario(id) { return requisitar('/usuarios/' + id, { method: 'DELETE' }) }
 export function desativarAluno(id) { return requisitar('/usuarios/' + id + '/aluno', { method: 'DELETE' }) }

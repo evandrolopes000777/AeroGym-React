@@ -6,7 +6,6 @@ const opcoesAdministrador = [
   ['Visão geral', '/paineladm', true],
   ['Alunos', '/paineladm/alunos'],
   ['Administradores', '/paineladm/administradores'],
-  ['Usuários', '/paineladm/usuarios'],
   ['Planos', '/paineladm/planos'],
   ['Exercícios', '/paineladm/exercicios'],
   ['Matrículas', '/paineladm/matriculas'],

@@ -139,6 +139,10 @@ export default function PaginaAdministradores() {
       <section className="secao-usuario" aria-labelledby="titulo-form-admin">
         <h2 id="titulo-form-admin">{emEdicao ? 'Editar conta do administrador' : 'Cadastrar administrador'}</h2>
         <form className="formulario-usuario" onSubmit={salvar}>
+          <label className="campo-formulario">Perfil da conta
+            <input value="Administrador" readOnly aria-readonly="true" />
+          </label>
+          <p className="texto-auxiliar">Os dados pessoais informados são vinculados à conta automaticamente.</p>
           {emEdicao && <label className="opcao-dados-pessoais"><input type="checkbox" checked={editarDadosPessoa}
             onChange={(e) => atualizarEditarDadosPessoa(e.target.checked)} /> Atualizar também os dados pessoais</label>}
           <label className="campo-formulario">Nome
@@ -160,7 +164,7 @@ export default function PaginaAdministradores() {
               onChange={(e) => atualizarFormulario({ ...formulario, dataNascimento: e.target.value })} />
           </label>
           <label className="campo-formulario">Login
-            <input required maxLength="100" autoComplete="username" value={formulario.login}
+            <input required maxLength="50" autoComplete="username" value={formulario.login}
               onChange={(e) => atualizarFormulario({ ...formulario, login: e.target.value })} />
           </label>
           <label className="campo-formulario">Senha {emEdicao && <span>(em branco mantém a senha)</span>}

@@ -6,7 +6,6 @@ import Rodape from './componentes/Rodape.jsx'
 import PaginaInicial from './paginas/PaginaInicial.jsx'
 import PaginaLogin from './paginas/PaginaLogin.jsx'
 import PaginaAdmin from './paginas/PaginaAdmin.jsx'
-import PaginaUsuarios from './paginas/PaginaUsuarios.jsx'
 import PaginaAluno from './paginas/PaginaAluno.jsx'
 import PaginaAlunos from './paginas/PaginaAlunos.jsx'
 import PaginaAdministradores from './paginas/PaginaAdministradores.jsx'
@@ -60,7 +59,6 @@ export default function Aplicacao() {
     <Route path="/" element={autenticado ? <Navigate to={caminhoPainel} replace /> : <PaginaInicial />} />
     <Route path="/formulario" element={autenticado ? <Navigate to={caminhoPainel} replace /> : <PaginaLogin />} />
     <Route path="/paineladm" element={<PainelProtegido perfil="ADMIN"><PaginaAdmin /></PainelProtegido>} />
-    <Route path="/paineladm/usuarios" element={<PainelProtegido perfil="ADMIN"><PaginaUsuarios /></PainelProtegido>} />
     <Route path="/paineladm/alunos" element={<PainelProtegido perfil="ADMIN"><PaginaAlunos /></PainelProtegido>} />
     <Route path="/paineladm/administradores" element={<PainelProtegido perfil="ADMIN"><PaginaAdministradores /></PainelProtegido>} />
     <Route path="/paineladm/planos" element={<PainelProtegido perfil="ADMIN"><PaginaPlanos /></PainelProtegido>} />
