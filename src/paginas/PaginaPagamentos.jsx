@@ -4,7 +4,7 @@ import ContainerVidro from '../componentes/ContainerVidro.jsx'
 import { formatarCpf } from '../servicos/formatadores.js'
 import {
   atualizarPagamento, estornarPagamento, listarMatriculas, listarPagamentos,
-  listarPessoas, listarUsuarios, registrarPagamento,
+  listarPessoas, listarPlanos, listarUsuarios, registrarPagamentoComPlano,
 } from '../servicos/servicoRequisicoes.js'
 
 const FORMAS = ['Dinheiro', 'PIX', 'Cartão de Crédito', 'Cartão de Débito']
@@ -23,6 +23,7 @@ function dataLocal(data) {
 export default function PaginaPagamentos() {
   const [alunos, atualizarAlunos] = useState([])
   const [matriculas, atualizarMatriculas] = useState([])
+  const [planos, atualizarPlanos] = useState([])
   const [pagamentos, atualizarPagamentos] = useState([])
   const [pesquisaAluno, atualizarPesquisaAluno] = useState('')
   const [pesquisaHistorico, atualizarPesquisaHistorico] = useState('')
@@ -30,6 +31,7 @@ export default function PaginaPagamentos() {
   const [dataDe, atualizarDataDe] = useState('')
   const [dataAte, atualizarDataAte] = useState('')
   const [aluno, atualizarAluno] = useState(null)
+  const [planoId, atualizarPlanoId] = useState('')
   const [valorPagamento, atualizarValorPagamento] = useState('')
   const [formaPagamento, atualizarFormaPagamento] = useState(FORMAS[0])
   const [pagamentoEmEdicao, atualizarPagamentoEmEdicao] = useState(null)
@@ -41,14 +43,15 @@ export default function PaginaPagamentos() {
 
   useEffect(() => {
     let cancelado = false
-    Promise.all([listarUsuarios(), listarMatriculas(), listarPessoas(), listarPagamentos(true)])
-      .then(([usuarios, listaMatriculas, pessoas, listaPagamentos]) => {
+    Promise.all([listarUsuarios(), listarMatriculas(), listarPessoas(), listarPagamentos(true), listarPlanos()])
+      .then(([usuarios, listaMatriculas, pessoas, listaPagamentos, listaPlanos]) => {
         if (cancelado) return
         const porId = new Map(pessoas.map((pessoa) => [pessoa.id, pessoa]))
         atualizarAlunos(usuarios.filter((usuario) => usuario.perfil === 'ALUNO').map((usuario) => ({
           ...usuario, pessoa: { ...porId.get(usuario.pessoa?.id), ...usuario.pessoa },
         })))
         atualizarMatriculas(listaMatriculas)
+        atualizarPlanos(listaPlanos)
         atualizarPagamentos((atuais) => {
           const porId = new Map(atuais.filter((pagamento) => pagamento.ativo === false)
             .map((pagamento) => [pagamento.id, pagamento]))
@@ -66,7 +69,7 @@ export default function PaginaPagamentos() {
   const matricula = aluno
     ? matriculas.find((item) => item.ativo && item.aluno?.id === aluno.pessoa?.id)
     : null
-  const plano = pagamentoEmEdicao?.plano || matricula?.plano
+  const plano = pagamentoEmEdicao?.plano || planos.find((item) => String(item.id) === planoId) || matricula?.plano
   const pagamentosFiltrados = pagamentos.filter((pagamento) => {
     const termo = pesquisaHistorico.toLocaleLowerCase()
     const correspondeTexto = [pagamento.aluno?.nome, pagamento.plano?.nome, pagamento.formaPagamento, String(pagamento.id)]
@@ -81,11 +84,13 @@ export default function PaginaPagamentos() {
 
   function selecionarAluno(item) {
     const vinculo = matriculas.find((registro) => registro.ativo && registro.aluno?.id === item.pessoa?.id)
+    const planoPadrao = planos.find((opcao) => opcao.id === vinculo?.plano?.id) || planos[0]
     atualizarErro('')
     atualizarSucesso('')
     atualizarPagamentoEmEdicao(null)
     atualizarAluno(item)
-    atualizarValorPagamento(vinculo?.plano?.valor == null ? '' : String(vinculo.plano.valor))
+    atualizarPlanoId(planoPadrao ? String(planoPadrao.id) : '')
+    atualizarValorPagamento(planoPadrao?.valor == null ? '' : String(planoPadrao.valor))
   }
 
   function editarPagamento(pagamento) {
@@ -93,6 +98,7 @@ export default function PaginaPagamentos() {
     atualizarErro('')
     atualizarSucesso('')
     atualizarAluno(usuario || { pessoa: pagamento.aluno })
+    atualizarPlanoId(pagamento.plano?.id == null ? '' : String(pagamento.plano.id))
     atualizarPagamentoEmEdicao(pagamento)
     atualizarValorPagamento(String(pagamento.valor))
     atualizarFormaPagamento(pagamento.formaPagamento)
@@ -100,6 +106,7 @@ export default function PaginaPagamentos() {
 
   function limparFormulario() {
     atualizarAluno(null)
+    atualizarPlanoId('')
     atualizarPagamentoEmEdicao(null)
     atualizarValorPagamento('')
     atualizarFormaPagamento(FORMAS[0])
@@ -112,8 +119,8 @@ export default function PaginaPagamentos() {
     atualizarErro('')
     atualizarSucesso('')
     if (!aluno) { atualizarErro('Selecione um aluno para continuar.'); return }
-    if (!pagamentoEmEdicao && !matricula) {
-      atualizarErro('Este aluno não possui matrícula ativa. Cadastre-o em um plano primeiro.')
+    if (!pagamentoEmEdicao && !planoId) {
+      atualizarErro('Selecione um plano para registrar o pagamento.')
       return
     }
     atualizarSalvando(true)
@@ -124,16 +131,17 @@ export default function PaginaPagamentos() {
         })
         atualizarSucesso('Pagamento atualizado.')
       } else {
-        await registrarPagamento({
+        await registrarPagamentoComPlano({
           alunoId: aluno.pessoa.id,
-          planoId: matricula.plano.id,
+          planoId: Number(planoId),
           valor: Number(valorPagamento),
           dataPagamento: hoje(),
           formaPagamento,
         })
-        atualizarSucesso('Pagamento registrado e vinculado ao plano.')
+        atualizarSucesso('Pagamento registrado; matrícula vinculada ao plano selecionado.')
       }
       atualizarAluno(null)
+      atualizarPlanoId('')
       atualizarPagamentoEmEdicao(null)
       atualizarValorPagamento('')
       atualizarFormaPagamento(FORMAS[0])
@@ -183,9 +191,23 @@ export default function PaginaPagamentos() {
       <section className="secao-usuario" aria-labelledby="titulo-pagamento">
         <h2 id="titulo-pagamento">{pagamentoEmEdicao ? 'Editar pagamento' : 'Registrar pagamento'}</h2>
         <p className="resumo-pagamento">{aluno
-          ? `Aluno: ${aluno.pessoa?.nome || '—'} · Plano: ${plano?.nome || '—'}`
-          : 'Selecione um aluno matriculado para continuar.'}</p>
+          ? `Aluno: ${aluno.pessoa?.nome || '—'} · Plano: ${plano?.nome || 'Selecione um plano'}`
+          : 'Selecione um aluno para continuar.'}</p>
         <form className="formulario-usuario formulario-pagamento" onSubmit={confirmar}>
+          {!pagamentoEmEdicao ? <label className="campo-formulario">Plano deste pagamento
+            <select required value={planoId} disabled={!aluno || !planos.length} onChange={(e) => {
+              const planoEscolhido = planos.find((item) => String(item.id) === e.target.value)
+              atualizarPlanoId(e.target.value)
+              atualizarValorPagamento(planoEscolhido?.valor == null ? '' : String(planoEscolhido.valor))
+            }}>
+              <option value="">Selecione um plano</option>
+              {planos.map((opcao) => <option key={opcao.id} value={opcao.id}>
+                {opcao.nome} · {opcao.valor == null ? 'valor não informado' : moeda.format(opcao.valor)}
+              </option>)}
+            </select>
+            {!planos.length && <span>Nenhum plano ativo disponível.</span>}
+            {planos.length > 0 && <span>Ao confirmar, a matrícula ativa será criada ou ajustada para este plano.</span>}
+          </label> : <p className="texto-auxiliar">Plano do pagamento: {pagamentoEmEdicao.plano?.nome || 'Não vinculado'}.</p>}
           <label className="campo-formulario">Valor recebido (R$)
             <input type="number" required min="0.01" step="0.01" value={valorPagamento}
               onChange={(e) => atualizarValorPagamento(e.target.value)} />
@@ -197,7 +219,7 @@ export default function PaginaPagamentos() {
           </label>
           <div className="acoes-formulario">
             <button className="botao botao-primario" type="submit"
-              disabled={salvando || !aluno || (!pagamentoEmEdicao && !matricula) || !valorPagamento}>
+              disabled={salvando || !aluno || (!pagamentoEmEdicao && !planoId) || !valorPagamento}>
               {salvando ? 'Salvando...' : pagamentoEmEdicao ? 'Salvar pagamento' : 'Confirmar pagamento'}
             </button>
             {(aluno || pagamentoEmEdicao) && <button className="botao" type="button" onClick={limparFormulario}>Cancelar</button>}

@@ -92,6 +92,7 @@ export function listarPagamentosDoAluno(alunoId, incluirInativos = false) {
 }
 export function buscarPagamento(id) { return requisitar('/pagamentos/' + id) }
 export function registrarPagamento(pagamento) { return enviarJson('/pagamentos', 'POST', pagamento) }
+export function registrarPagamentoComPlano(pagamento) { return enviarJson('/pagamentos/com-plano', 'POST', pagamento) }
 export function atualizarPagamento(id, pagamento) { return enviarJson('/pagamentos/' + id, 'PUT', pagamento) }
 export function estornarPagamento(id) { return requisitar('/pagamentos/' + id, { method: 'DELETE' }) }
 
