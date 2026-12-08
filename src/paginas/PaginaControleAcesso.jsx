@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import CabecalhoGestao from '../componentes/CabecalhoGestao.jsx'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
 import { formatarCpf } from '../servicos/formatadores.js'
@@ -13,6 +13,7 @@ export default function PaginaControleAcesso() {
   const [erro, atualizarErro] = useState('')
   const [carregando, atualizarCarregando] = useState(true)
   const [verificando, atualizarVerificando] = useState(false)
+  const verificacaoAtual = useRef(0)
 
   useEffect(() => {
     let cancelado = false
@@ -30,13 +31,15 @@ export default function PaginaControleAcesso() {
     return idOk && nomeOk
   })
 
-  async function verificar() {
-    if (!selecionada && !idPesquisa.trim()) { atualizarErro('Selecione uma pessoa na tabela ou informe um ID.'); return }
+  async function verificar(pessoaSelecionada = selecionada) {
+    if (!pessoaSelecionada && !idPesquisa.trim()) { atualizarErro('Selecione uma pessoa na tabela ou informe um ID.'); return }
+    const idVerificacao = ++verificacaoAtual.current
     atualizarErro('')
     atualizarResultado(null)
     atualizarVerificando(true)
     try {
-      const pessoa = selecionada || await buscarPessoa(Number(idPesquisa.trim()))
+      const pessoa = pessoaSelecionada || await buscarPessoa(Number(idPesquisa.trim()))
+      if (idVerificacao !== verificacaoAtual.current) return
       if (pessoa.isAdministrador === true || pessoa.nome?.trim().toLocaleLowerCase() === 'administrador padrão') {
         atualizarErro('Administradores não fazem parte da lista de controle de acesso.')
         return
@@ -45,20 +48,43 @@ export default function PaginaControleAcesso() {
         atualizarResultado({ acessoLiberado: false, mensagem: 'BLOQUEADO (CONTA INATIVA)' })
         return
       }
-      atualizarResultado(await verificarAcesso(pessoa.id))
-    } catch (falha) { atualizarErro(falha.message) }
-    finally { atualizarVerificando(false) }
+      const respostaAcesso = await verificarAcesso(pessoa.id)
+      if (idVerificacao === verificacaoAtual.current) atualizarResultado(respostaAcesso)
+    } catch (falha) {
+      if (idVerificacao === verificacaoAtual.current) atualizarErro(falha.message)
+    } finally {
+      if (idVerificacao === verificacaoAtual.current) atualizarVerificando(false)
+    }
+  }
+
+  function selecionar(pessoa) {
+    atualizarSelecionada(pessoa)
+    atualizarErro('')
+    atualizarResultado(null)
+    void verificar(pessoa)
   }
 
   return <ContainerVidro tipo="pagina-admin pagina-gestao">
     <main>
-      <CabecalhoGestao titulo="Controle de acesso" descricao="Consulte a liberação informada pelo backend." />
+      <CabecalhoGestao titulo="Controle de acesso" descricao="Verifique se o aluno está liberado para acessar a academia." />
       <div className="barra-filtros filtros-duplos">
         <label className="campo-formulario">Pesquisar por ID
-          <input inputMode="numeric" value={idPesquisa} onChange={(e) => { atualizarIdPesquisa(e.target.value.replace(/\D/g, '')); atualizarSelecionada(null); atualizarResultado(null) }} />
+          <input inputMode="numeric" value={idPesquisa} onChange={(e) => {
+            verificacaoAtual.current += 1
+            atualizarVerificando(false)
+            atualizarIdPesquisa(e.target.value.replace(/\D/g, ''))
+            atualizarSelecionada(null)
+            atualizarResultado(null)
+          }} />
         </label>
         <label className="campo-formulario">Pesquisar por nome
-          <input value={nomePesquisa} onChange={(e) => { atualizarNomePesquisa(e.target.value); atualizarSelecionada(null); atualizarResultado(null) }} />
+          <input value={nomePesquisa} onChange={(e) => {
+            verificacaoAtual.current += 1
+            atualizarVerificando(false)
+            atualizarNomePesquisa(e.target.value)
+            atualizarSelecionada(null)
+            atualizarResultado(null)
+          }} />
         </label>
       </div>
       <p className="texto-auxiliar">Se a pessoa não aparecer na lista, informe o ID e verifique o acesso.</p>
@@ -68,18 +94,24 @@ export default function PaginaControleAcesso() {
           <tbody>{filtradas.map((pessoa) => <tr key={pessoa.id} className={selecionada?.id === pessoa.id ? 'linha-selecionada' : ''}>
             <td data-label="ID">{pessoa.id}</td><td data-label="Nome">{pessoa.nome}</td><td data-label="CPF">{formatarCpf(pessoa.cpf)}</td>
             <td data-label="Conta">{pessoa.ativo === false ? 'Inativa' : 'Ativa'}</td>
-            <td data-label="Ação" className="acoes-tabela"><button className="botao botao-editar" type="button" onClick={() => { atualizarSelecionada(pessoa); atualizarResultado(null) }}>Selecionar</button></td>
+            <td data-label="Ação" className="acoes-tabela"><button className="botao botao-editar" type="button"
+              aria-pressed={selecionada?.id === pessoa.id} onClick={() => selecionar(pessoa)}>
+              {selecionada?.id === pessoa.id ? 'Selecionado' : 'Selecionar'}
+            </button></td>
           </tr>)}</tbody>
         </table>
         {!filtradas.length && <p>Nenhuma pessoa encontrada.</p>}
       </div>}
       <section className="secao-usuario secao-status" aria-live="polite">
-        <div><h2>Status de acesso</h2><p>{resultado?.mensagem || 'Aguardando verificação...'}</p></div>
+        <div><h2>Status de acesso</h2>
+          {selecionada && <p>Aluno selecionado: {selecionada.nome} · ID {selecionada.id}</p>}
+          <p>{verificando ? 'Consultando acesso...' : resultado?.mensagem || 'Aguardando verificação...'}</p>
+        </div>
         <span className={'etiqueta-status ' + (resultado ? resultado.acessoLiberado ? 'status-ativo' : 'status-inativo' : '')}>
           {resultado ? resultado.acessoLiberado ? 'Liberado' : 'Bloqueado' : 'Pendente'}
         </span>
         <button className="botao botao-primario" type="button" disabled={verificando || (!selecionada && !idPesquisa.trim())} onClick={verificar}>
-          {verificando ? 'Verificando...' : 'Verificar acesso'}
+          {verificando ? 'Verificando...' : resultado ? 'Verificar novamente' : 'Verificar acesso'}
         </button>
       </section>
     </main>
