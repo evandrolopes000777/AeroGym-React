@@ -16,12 +16,8 @@ import PaginaTreinos from './paginas/PaginaTreinos.jsx'
 import PaginaPagamentos from './paginas/PaginaPagamentos.jsx'
 import PaginaControleAcesso from './paginas/PaginaControleAcesso.jsx'
 import { EVENTO_SESSAO_INVALIDA } from './servicos/servicoRequisicoes.js'
+import { lerUsuarioDaSessao } from './servicos/sessao.js'
 import './global.css'
-
-function lerUsuarioDaSessao() {
-  try { return JSON.parse(sessionStorage.getItem('aerogym.usuario') || 'null') }
-  catch { return null }
-}
 
 function PainelProtegido({ perfil, children }) {
   const usuario = lerUsuarioDaSessao()
