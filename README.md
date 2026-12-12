@@ -7,7 +7,8 @@ Interface web em React para o AeroGym, sistema acadêmico de gestão de academia
 - Página inicial de apresentação do AeroGym.
 - Tela de login integrada à API, com navegação para painéis de administrador ou aluno.
 - Painel administrativo protegido por sessão com gestão de usuários, alunos, administradores, planos, exercícios, matrículas, treinos, histórico de pagamentos e controle de acesso.
-- Painel do aluno com plano, vencimento, ficha de treino, histórico financeiro e situação de acesso.
+- Filtro de exercícios por grupo muscular e montagem de uma programação semanal por aluno, com visualização no painel do aluno.
+- Painel do aluno com plano, vencimento, semana de treinos, histórico financeiro e situação de acesso.
 - Navegação entre páginas com React Router e componentes reutilizáveis.
 - Layout responsivo para telas de celular e desktop.
 
