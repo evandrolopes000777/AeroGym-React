@@ -1,25 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import CabecalhoGestao from '../componentes/CabecalhoGestao.jsx'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
-import { formatarCpf } from '../servicos/formatadores.js'
+import { formatarCpf, formatarDataLocal, obterDataOntem } from '../servicos/formatadores.js'
 import {
   atualizarUsuario, cadastrarAluno, desativarAluno,
   listarPessoas, listarUsuarios, atualizarPessoa,
 } from '../servicos/servicoRequisicoes.js'
 
 const FORMULARIO_VAZIO = { nome: '', cpf: '', telefone: '', dataNascimento: '', login: '', senha: '' }
-
-function ontem() {
-  const data = new Date()
-  data.setDate(data.getDate() - 1)
-  return [data.getFullYear(), String(data.getMonth() + 1).padStart(2, '0'), String(data.getDate()).padStart(2, '0')].join('-')
-}
-
-function dataLocal(data) {
-  if (!data) return '—'
-  const [ano, mes, dia] = data.split('-')
-  return `${dia}/${mes}/${ano}`
-}
 
 export default function PaginaAlunos() {
   const [alunos, atualizarAlunos] = useState([])
@@ -29,12 +17,17 @@ export default function PaginaAlunos() {
   const [editarDadosPessoa, atualizarEditarDadosPessoa] = useState(false)
   const [erro, atualizarErro] = useState('')
   const [sucesso, atualizarSucesso] = useState('')
+  const [erroCarregamento, atualizarErroCarregamento] = useState('')
   const [carregando, atualizarCarregando] = useState(true)
   const [salvando, atualizarSalvando] = useState(false)
+  const [acaoEmAndamento, atualizarAcaoEmAndamento] = useState(false)
   const [versao, atualizarVersao] = useState(0)
+  const referenciaFormulario = useRef(null)
 
   useEffect(() => {
     let cancelado = false
+    atualizarCarregando(true)
+    atualizarErroCarregamento('')
     Promise.all([listarUsuarios(), listarPessoas()])
       .then(([usuarios, pessoas]) => {
         if (cancelado) return
@@ -44,7 +37,7 @@ export default function PaginaAlunos() {
           pessoa: porId.get(usuario.pessoa?.id) || usuario.pessoa,
         })))
       })
-      .catch((falha) => { if (!cancelado) atualizarErro(falha.message) })
+      .catch((falha) => { if (!cancelado) atualizarErroCarregamento(falha.message) })
       .finally(() => { if (!cancelado) atualizarCarregando(false) })
     return () => { cancelado = true }
   }, [versao])
@@ -66,6 +59,7 @@ export default function PaginaAlunos() {
       nome: aluno.pessoa?.nome || '', cpf: aluno.pessoa?.cpf?.replace(/\D/g, '') || '', telefone: aluno.pessoa?.telefone || '',
       dataNascimento: aluno.pessoa?.dataNascimento || '', login: aluno.login || '', senha: '',
     })
+    requestAnimationFrame(() => referenciaFormulario.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
   async function salvar(evento) {
@@ -106,11 +100,13 @@ export default function PaginaAlunos() {
     if (!window.confirm(`Desativar o aluno "${aluno.pessoa?.nome || aluno.login}"?`)) return
     atualizarErro('')
     atualizarSucesso('')
+    atualizarAcaoEmAndamento(true)
     try {
       await desativarAluno(aluno.id)
       atualizarSucesso('Aluno desativado.')
       atualizarVersao((atual) => atual + 1)
     } catch (falha) { atualizarErro(falha.message) }
+    finally { atualizarAcaoEmAndamento(false) }
   }
 
   const filtrados = alunos.filter((aluno) => (aluno.pessoa?.nome || '').toLocaleLowerCase().includes(pesquisa.toLocaleLowerCase()))
@@ -121,7 +117,7 @@ export default function PaginaAlunos() {
       <CabecalhoGestao titulo="Gerenciar alunos" descricao="Cadastre alunos e mantenha suas contas ativas." />
       {erro && <p className="mensagem-erro" role="alert">{erro}</p>}
       {sucesso && <p className="mensagem-sucesso" role="status">{sucesso}</p>}
-      <section className="secao-usuario" aria-labelledby="titulo-form-aluno">
+      <section className="secao-usuario" aria-labelledby="titulo-form-aluno" ref={referenciaFormulario}>
         <h2 id="titulo-form-aluno">{emEdicao ? 'Editar conta do aluno' : 'Cadastrar aluno'}</h2>
         <form className="formulario-usuario" onSubmit={salvar}>
           <label className="campo-formulario">Perfil da conta
@@ -143,7 +139,7 @@ export default function PaginaAlunos() {
               value={formulario.telefone} onChange={(e) => atualizarFormulario({ ...formulario, telefone: e.target.value })} />
           </label>
           <label className="campo-formulario">Data de nascimento
-            <input type="date" required max={ontem()} disabled={identidadeBloqueada}
+            <input type="date" required max={obterDataOntem()} disabled={identidadeBloqueada}
               value={formulario.dataNascimento} onChange={(e) => atualizarFormulario({ ...formulario, dataNascimento: e.target.value })} />
           </label>
           <label className="campo-formulario">Login
@@ -166,15 +162,16 @@ export default function PaginaAlunos() {
       <div className="barra-filtros"><label className="campo-formulario">Pesquisar aluno pelo nome
         <input value={pesquisa} onChange={(e) => atualizarPesquisa(e.target.value)} placeholder="Nome do aluno" />
       </label></div>
-      {carregando ? <p>Carregando alunos...</p> : <div className="rolagem-tabela">
+      {carregando ? <p role="status">Carregando alunos...</p> : erroCarregamento
+        ? <p className="mensagem-erro" role="alert">Não foi possível carregar os alunos: {erroCarregamento}</p> : <div className="rolagem-tabela">
         <table className="tabela-dados">
           <thead><tr><th>ID</th><th>Nome</th><th>CPF</th><th>Telefone</th><th>Nascimento</th><th>Login</th><th>Ações</th></tr></thead>
-          <tbody>{filtrados.map((aluno) => <tr key={aluno.id}>
+          <tbody>{filtrados.map((aluno) => <tr key={aluno.id} className={emEdicao?.id === aluno.id ? 'linha-selecionada' : undefined}>
             <td data-label="ID">{aluno.id}</td><td data-label="Nome">{aluno.pessoa?.nome || 'Pessoa sem nome'}</td>
             <td data-label="CPF">{formatarCpf(aluno.pessoa?.cpf)}</td><td data-label="Telefone">{aluno.pessoa?.telefone || '—'}</td>
-            <td data-label="Nascimento">{dataLocal(aluno.pessoa?.dataNascimento)}</td><td data-label="Login">{aluno.login}</td>
-            <td data-label="Ações" className="acoes-tabela"><button className="botao botao-editar" type="button" onClick={() => editar(aluno)}>Editar</button>
-              <button className="botao botao-excluir" type="button" onClick={() => desativar(aluno)}>Desativar</button></td>
+            <td data-label="Nascimento">{formatarDataLocal(aluno.pessoa?.dataNascimento)}</td><td data-label="Login">{aluno.login}</td>
+            <td data-label="Ações" className="acoes-tabela"><button className="botao botao-editar" type="button" disabled={carregando || salvando || acaoEmAndamento} onClick={() => editar(aluno)}>Editar</button>
+              <button className="botao botao-excluir" type="button" disabled={carregando || salvando || acaoEmAndamento} onClick={() => desativar(aluno)}>Desativar</button></td>
           </tr>)}</tbody>
         </table>
         {!filtrados.length && <p>Nenhum aluno encontrado.</p>}

@@ -1,25 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import CabecalhoGestao from '../componentes/CabecalhoGestao.jsx'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
-import { formatarCpf } from '../servicos/formatadores.js'
+import { formatarCpf, obterDataOntem } from '../servicos/formatadores.js'
+import { lerUsuarioDaSessao } from '../servicos/sessao.js'
 import { atualizarPessoa, atualizarUsuario, cadastrarPessoa, cadastrarUsuario, desativarUsuario, listarPessoas, listarUsuarios } from '../servicos/servicoRequisicoes.js'
 
 const FORMULARIO_VAZIO = { nome: '', cpf: '', telefone: '', dataNascimento: '', login: '', senha: '' }
 
-function ontem() {
-  const data = new Date()
-  data.setDate(data.getDate() - 1)
-  return [data.getFullYear(), String(data.getMonth() + 1).padStart(2, '0'), String(data.getDate()).padStart(2, '0')].join('-')
-}
-
 export default function PaginaAdministradores() {
   const navegar = useNavigate()
   const [administradores, atualizarAdministradores] = useState([])
-  const [usuarioLogado] = useState(() => {
-    try { return JSON.parse(sessionStorage.getItem('aerogym.usuario') || 'null') }
-    catch { return null }
-  })
+  const [usuarioLogado] = useState(lerUsuarioDaSessao)
   const [pesquisa, atualizarPesquisa] = useState('')
   const [formulario, atualizarFormulario] = useState(FORMULARIO_VAZIO)
   const [emEdicao, atualizarEmEdicao] = useState(null)
@@ -27,12 +19,17 @@ export default function PaginaAdministradores() {
   const [pessoaPendente, atualizarPessoaPendente] = useState(null)
   const [erro, atualizarErro] = useState('')
   const [sucesso, atualizarSucesso] = useState('')
+  const [erroCarregamento, atualizarErroCarregamento] = useState('')
   const [carregando, atualizarCarregando] = useState(true)
   const [salvando, atualizarSalvando] = useState(false)
+  const [acaoEmAndamento, atualizarAcaoEmAndamento] = useState(false)
   const [versao, atualizarVersao] = useState(0)
+  const referenciaFormulario = useRef(null)
 
   useEffect(() => {
     let cancelado = false
+    atualizarCarregando(true)
+    atualizarErroCarregamento('')
     Promise.all([listarUsuarios(), listarPessoas()]).then(([dados, pessoas]) => {
       if (!cancelado) {
         const porId = new Map(pessoas.map((pessoa) => [pessoa.id, pessoa]))
@@ -40,7 +37,7 @@ export default function PaginaAdministradores() {
           ...usuario, pessoa: { ...porId.get(usuario.pessoa?.id), ...usuario.pessoa },
         })))
       }
-    }).catch((falha) => { if (!cancelado) atualizarErro(falha.message) })
+    }).catch((falha) => { if (!cancelado) atualizarErroCarregamento(falha.message) })
       .finally(() => { if (!cancelado) atualizarCarregando(false) })
     return () => { cancelado = true }
   }, [versao])
@@ -56,6 +53,7 @@ export default function PaginaAdministradores() {
       telefone: admin.pessoa?.telefone || '', dataNascimento: admin.pessoa?.dataNascimento || '',
       login: admin.login || '', senha: '',
     })
+    requestAnimationFrame(() => referenciaFormulario.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
   function limpar() {
@@ -121,11 +119,14 @@ export default function PaginaAdministradores() {
   async function desativar(admin) {
     if (!window.confirm(`Desativar o administrador "${admin.login}"?`)) return
     atualizarErro('')
+    atualizarSucesso('')
+    atualizarAcaoEmAndamento(true)
     try {
       await desativarUsuario(admin.id)
       atualizarSucesso('Administrador desativado.')
       atualizarVersao((atual) => atual + 1)
     } catch (falha) { atualizarErro(falha.message) }
+    finally { atualizarAcaoEmAndamento(false) }
   }
 
   const filtrados = administradores.filter((admin) => (admin.pessoa?.nome || '').toLocaleLowerCase().includes(pesquisa.toLocaleLowerCase()))
@@ -136,7 +137,7 @@ export default function PaginaAdministradores() {
       <CabecalhoGestao titulo="Gerenciar administradores" descricao="Cadastre contas com perfil de administração." />
       {erro && <p className="mensagem-erro" role="alert">{erro}</p>}
       {sucesso && <p className="mensagem-sucesso" role="status">{sucesso}</p>}
-      <section className="secao-usuario" aria-labelledby="titulo-form-admin">
+      <section className="secao-usuario" aria-labelledby="titulo-form-admin" ref={referenciaFormulario}>
         <h2 id="titulo-form-admin">{emEdicao ? 'Editar conta do administrador' : 'Cadastrar administrador'}</h2>
         <form className="formulario-usuario" onSubmit={salvar}>
           <label className="campo-formulario">Perfil da conta
@@ -160,7 +161,7 @@ export default function PaginaAdministradores() {
               onChange={(e) => atualizarFormulario({ ...formulario, telefone: e.target.value })} />
           </label>
           <label className="campo-formulario">Data de nascimento
-            <input type="date" required max={ontem()} disabled={pessoaBloqueada} value={formulario.dataNascimento}
+            <input type="date" required max={obterDataOntem()} disabled={pessoaBloqueada} value={formulario.dataNascimento}
               onChange={(e) => atualizarFormulario({ ...formulario, dataNascimento: e.target.value })} />
           </label>
           <label className="campo-formulario">Login
@@ -182,14 +183,15 @@ export default function PaginaAdministradores() {
       <div className="barra-filtros"><label className="campo-formulario">Pesquisar administrador pelo nome
         <input value={pesquisa} onChange={(e) => atualizarPesquisa(e.target.value)} placeholder="Nome" />
       </label></div>
-      {carregando ? <p>Carregando administradores...</p> : <div className="rolagem-tabela">
+      {carregando ? <p role="status">Carregando administradores...</p> : erroCarregamento
+        ? <p className="mensagem-erro" role="alert">Não foi possível carregar os administradores: {erroCarregamento}</p> : <div className="rolagem-tabela">
         <table className="tabela-dados"><thead><tr><th>ID</th><th>Nome</th><th>CPF</th><th>Login</th><th>Ações</th></tr></thead>
-          <tbody>{filtrados.map((admin) => <tr key={admin.id}>
+          <tbody>{filtrados.map((admin) => <tr key={admin.id} className={emEdicao?.id === admin.id ? 'linha-selecionada' : undefined}>
             <td data-label="ID">{admin.id}</td><td data-label="Nome">{admin.pessoa?.nome || 'Pessoa sem nome'}</td>
             <td data-label="CPF">{formatarCpf(admin.pessoa?.cpf)}</td>
             <td data-label="Login">{admin.login}</td><td data-label="Ações" className="acoes-tabela">
-              <button className="botao botao-editar" type="button" onClick={() => editar(admin)}>Editar</button>
-              <button className="botao botao-excluir" type="button" disabled={admin.id === usuarioLogado?.id}
+              <button className="botao botao-editar" type="button" disabled={carregando || salvando || acaoEmAndamento} onClick={() => editar(admin)}>Editar</button>
+              <button className="botao botao-excluir" type="button" disabled={admin.id === usuarioLogado?.id || carregando || salvando || acaoEmAndamento}
                 title={admin.id === usuarioLogado?.id ? 'Não é possível desativar a própria conta.' : undefined}
                 onClick={() => desativar(admin)}>Desativar</button>
             </td>

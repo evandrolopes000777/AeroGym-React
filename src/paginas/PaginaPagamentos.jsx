@@ -1,24 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import CabecalhoGestao from '../componentes/CabecalhoGestao.jsx'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
-import { formatarCpf } from '../servicos/formatadores.js'
+import { formatarCpf, formatarDataLocal, obterDataHoje } from '../servicos/formatadores.js'
 import {
   atualizarPagamento, estornarPagamento, listarMatriculas, listarPagamentos,
   listarPessoas, listarPlanos, listarUsuarios, registrarPagamentoComPlano,
 } from '../servicos/servicoRequisicoes.js'
 
 const FORMAS = ['Dinheiro', 'PIX', 'Cartão de Crédito', 'Cartão de Débito']
-const hoje = () => {
-  const data = new Date()
-  return [data.getFullYear(), String(data.getMonth() + 1).padStart(2, '0'), String(data.getDate()).padStart(2, '0')].join('-')
-}
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
-
-function dataLocal(data) {
-  if (!data) return '—'
-  const [ano, mes, dia] = data.split('-')
-  return `${dia}/${mes}/${ano}`
-}
 
 export default function PaginaPagamentos() {
   const [alunos, atualizarAlunos] = useState([])
@@ -37,12 +27,17 @@ export default function PaginaPagamentos() {
   const [pagamentoEmEdicao, atualizarPagamentoEmEdicao] = useState(null)
   const [erro, atualizarErro] = useState('')
   const [sucesso, atualizarSucesso] = useState('')
+  const [erroCarregamento, atualizarErroCarregamento] = useState('')
   const [carregando, atualizarCarregando] = useState(true)
   const [salvando, atualizarSalvando] = useState(false)
+  const [acaoEmAndamento, atualizarAcaoEmAndamento] = useState(false)
   const [versao, atualizarVersao] = useState(0)
+  const referenciaFormulario = useRef(null)
 
   useEffect(() => {
     let cancelado = false
+    atualizarCarregando(true)
+    atualizarErroCarregamento('')
     Promise.all([listarUsuarios(), listarMatriculas(), listarPessoas(), listarPagamentos(true), listarPlanos()])
       .then(([usuarios, listaMatriculas, pessoas, listaPagamentos, listaPlanos]) => {
         if (cancelado) return
@@ -59,7 +54,7 @@ export default function PaginaPagamentos() {
           return [...porId.values()].sort((a, b) => (b.dataPagamento || '').localeCompare(a.dataPagamento || ''))
         })
       })
-      .catch((falha) => { if (!cancelado) atualizarErro(falha.message) })
+      .catch((falha) => { if (!cancelado) atualizarErroCarregamento(falha.message) })
       .finally(() => { if (!cancelado) atualizarCarregando(false) })
     return () => { cancelado = true }
   }, [versao])
@@ -91,6 +86,7 @@ export default function PaginaPagamentos() {
     atualizarAluno(item)
     atualizarPlanoId(planoPadrao ? String(planoPadrao.id) : '')
     atualizarValorPagamento(planoPadrao?.valor == null ? '' : String(planoPadrao.valor))
+    requestAnimationFrame(() => referenciaFormulario.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
   function editarPagamento(pagamento) {
@@ -102,6 +98,7 @@ export default function PaginaPagamentos() {
     atualizarPagamentoEmEdicao(pagamento)
     atualizarValorPagamento(String(pagamento.valor))
     atualizarFormaPagamento(pagamento.formaPagamento)
+    requestAnimationFrame(() => referenciaFormulario.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
   function limparFormulario() {
@@ -135,7 +132,7 @@ export default function PaginaPagamentos() {
           alunoId: aluno.pessoa.id,
           planoId: Number(planoId),
           valor: Number(valorPagamento),
-          dataPagamento: hoje(),
+          dataPagamento: obterDataHoje(),
           formaPagamento,
         })
         atualizarSucesso('Pagamento registrado; matrícula vinculada ao plano selecionado.')
@@ -154,15 +151,17 @@ export default function PaginaPagamentos() {
     if (!window.confirm(`Estornar o pagamento ${pagamento.id} de ${pagamento.aluno?.nome || 'este aluno'}?`)) return
     atualizarErro('')
     atualizarSucesso('')
+    atualizarAcaoEmAndamento(true)
     try {
       await estornarPagamento(pagamento.id)
       atualizarPagamentos((atuais) => atuais.map((item) => item.id === pagamento.id
         ? { ...item, ativo: false }
         : item))
-      atualizarSucesso('Pagamento estornado. Ele permanece no histórico.')
       if (pagamentoEmEdicao?.id === pagamento.id) limparFormulario()
+      atualizarSucesso('Pagamento estornado. Ele permanece no histórico.')
       atualizarVersao((atual) => atual + 1)
     } catch (falha) { atualizarErro(falha.message) }
+    finally { atualizarAcaoEmAndamento(false) }
   }
 
   return <ContainerVidro tipo="pagina-admin pagina-gestao">
@@ -173,22 +172,23 @@ export default function PaginaPagamentos() {
       <div className="barra-filtros"><label className="campo-formulario">Pesquisar aluno pelo nome
         <input value={pesquisaAluno} onChange={(e) => atualizarPesquisaAluno(e.target.value)} placeholder="Nome do aluno" />
       </label></div>
-      {carregando ? <p>Carregando alunos, matrículas e pagamentos...</p> : <div className="rolagem-tabela">
+      {carregando ? <p role="status">Carregando alunos, matrículas e pagamentos...</p> : erroCarregamento
+        ? <p className="mensagem-erro" role="alert">Não foi possível carregar os dados de pagamentos: {erroCarregamento}</p> : <div className="rolagem-tabela">
         <table className="tabela-dados"><thead><tr><th>ID</th><th>Aluno</th><th>CPF</th><th>Plano ativo</th><th>Valor do plano</th><th>Ação</th></tr></thead>
           <tbody>{filtrados.map((item) => {
             const vinculo = matriculas.find((registro) => registro.ativo && registro.aluno?.id === item.pessoa?.id)
-            return <tr key={item.id}>
+            return <tr key={item.id} className={!pagamentoEmEdicao && aluno?.id === item.id ? 'linha-selecionada' : undefined}>
               <td data-label="ID">{item.id}</td><td data-label="Aluno">{item.pessoa?.nome || 'Pessoa sem nome'}</td>
               <td data-label="CPF">{formatarCpf(item.pessoa?.cpf)}</td>
               <td data-label="Plano ativo">{vinculo?.plano?.nome || 'Sem matrícula'}</td>
               <td data-label="Valor do plano">{vinculo?.plano?.valor == null ? '—' : moeda.format(vinculo.plano.valor)}</td>
-              <td data-label="Ação" className="acoes-tabela"><button className="botao botao-editar" type="button" onClick={() => selecionarAluno(item)}>Selecionar</button></td>
+              <td data-label="Ação" className="acoes-tabela"><button className="botao botao-editar" type="button" disabled={carregando || salvando || acaoEmAndamento} onClick={() => selecionarAluno(item)}>Selecionar</button></td>
             </tr>
           })}</tbody>
         </table>
         {!filtrados.length && <p>Nenhum aluno encontrado.</p>}
       </div>}
-      <section className="secao-usuario" aria-labelledby="titulo-pagamento">
+      <section className="secao-usuario" aria-labelledby="titulo-pagamento" ref={referenciaFormulario}>
         <h2 id="titulo-pagamento">{pagamentoEmEdicao ? 'Editar pagamento' : 'Registrar pagamento'}</h2>
         <p className="resumo-pagamento">{aluno
           ? `Aluno: ${aluno.pessoa?.nome || '—'} · Plano: ${plano?.nome || 'Selecione um plano'}`
@@ -246,17 +246,17 @@ export default function PaginaPagamentos() {
             <input type="date" value={dataAte} min={dataDe || undefined} onChange={(e) => atualizarDataAte(e.target.value)} />
           </label>
         </div>
-        {carregando ? <p>Carregando histórico...</p> : <div className="rolagem-tabela">
+        {erroCarregamento ? null : carregando ? <p role="status">Carregando histórico...</p> : <div className="rolagem-tabela">
           <table className="tabela-dados"><thead><tr><th>ID</th><th>Aluno</th><th>Plano</th><th>Data</th><th>Valor</th><th>Forma</th><th>Situação</th><th>Ações</th></tr></thead>
-            <tbody>{pagamentosFiltrados.map((pagamento) => <tr key={pagamento.id}>
+            <tbody>{pagamentosFiltrados.map((pagamento) => <tr key={pagamento.id} className={pagamentoEmEdicao?.id === pagamento.id ? 'linha-selecionada' : undefined}>
               <td data-label="ID">{pagamento.id}</td><td data-label="Aluno">{pagamento.aluno?.nome || '—'}</td>
               <td data-label="Plano">{pagamento.plano?.nome || 'Não vinculado'}</td>
-              <td data-label="Data">{dataLocal(pagamento.dataPagamento)}</td><td data-label="Valor">{moeda.format(pagamento.valor)}</td>
+              <td data-label="Data">{formatarDataLocal(pagamento.dataPagamento)}</td><td data-label="Valor">{moeda.format(pagamento.valor)}</td>
               <td data-label="Forma">{pagamento.formaPagamento}</td><td data-label="Situação">{pagamento.ativo ? 'Confirmado' : 'Estornado'}</td>
               <td data-label="Ações" className="acoes-tabela">
                 {pagamento.ativo && <>
-                  <button className="botao botao-editar" type="button" onClick={() => editarPagamento(pagamento)}>Editar</button>
-                  <button className="botao botao-excluir" type="button" onClick={() => estornar(pagamento)}>Estornar</button>
+                  <button className="botao botao-editar" type="button" disabled={carregando || salvando || acaoEmAndamento} onClick={() => editarPagamento(pagamento)}>Editar</button>
+                  <button className="botao botao-excluir" type="button" disabled={carregando || salvando || acaoEmAndamento} onClick={() => estornar(pagamento)}>Estornar</button>
                 </>}
               </td>
             </tr>)}</tbody>
