@@ -5,7 +5,10 @@ import SeletorTema from './SeletorTema.jsx'
 export default function Cabecalho({ linksNavegacao, caminhoMarca = '/', painelVazio = false }) {
   const [menuAberto, setMenuAberto] = useState(false)
 
-  if (painelVazio) return <header className="cabecalho cabecalho-autenticado"><SeletorTema /></header>
+  if (painelVazio) return <header className="cabecalho cabecalho-autenticado">
+    <Link className="marca" to={caminhoMarca}>Aero Gym</Link>
+    <SeletorTema />
+  </header>
 
   return (
     <header className="cabecalho">
