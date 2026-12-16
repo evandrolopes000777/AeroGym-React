@@ -86,7 +86,7 @@ export default function PaginaExercicios() {
             <input required maxLength="100" value={formulario.nome} onChange={(e) => atualizarFormulario({ ...formulario, nome: e.target.value })} />
           </label>
           <label className="campo-formulario">Grupo muscular
-            <input maxLength="100" value={formulario.grupoMuscular} onChange={(e) => atualizarFormulario({ ...formulario, grupoMuscular: e.target.value })} />
+              <input maxLength={50} value={formulario.grupoMuscular} onChange={(e) => atualizarFormulario({ ...formulario, grupoMuscular: e.target.value })} />
           </label>
           <div className="acoes-formulario">
             <button className="botao botao-primario" type="submit" disabled={salvando}>{salvando ? 'Salvando...' : emEdicao ? 'Salvar alterações' : 'Cadastrar exercício'}</button>
