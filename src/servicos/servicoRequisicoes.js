@@ -88,7 +88,9 @@ export function cadastrarExercicio(exercicio) { return enviarJson('/exercicios',
 export function atualizarExercicio(id, exercicio) { return enviarJson('/exercicios/' + id, 'PUT', exercicio) }
 export function excluirExercicio(id) { return requisitar('/exercicios/' + id, { method: 'DELETE' }) }
 
-export function listarMatriculas() { return requisitar('/planos-alunos') }
+export function listarMatriculas(incluirInativos = false) {
+  return requisitar('/planos-alunos' + (incluirInativos ? '?incluirInativos=true' : ''))
+}
 export function listarMatriculasDoAluno(alunoId) { return requisitar('/planos-alunos/aluno/' + alunoId) }
 export function cadastrarMatricula(matricula) { return enviarJson('/planos-alunos', 'POST', matricula) }
 export function atualizarMatricula(id, matricula) { return enviarJson('/planos-alunos/' + id, 'PUT', matricula) }

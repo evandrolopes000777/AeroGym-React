@@ -40,8 +40,7 @@ export default function PaginaAdmin() {
         <h2 id="titulo-atalhos-admin">Acesso rápido</h2>
         <div className="atalhos-admin">
           <Link className="botao botao-primario" to="/paineladm/alunos">Cadastrar aluno</Link>
-          <Link className="botao" to="/paineladm/matriculas">Nova matrícula</Link>
-          <Link className="botao" to="/paineladm/pagamentos">Registrar pagamento</Link>
+          <Link className="botao" to="/paineladm/pagamentos">Matricular ou renovar</Link>
           <Link className="botao" to="/paineladm/treinos">Montar semana de treino</Link>
         </div>
       </section>

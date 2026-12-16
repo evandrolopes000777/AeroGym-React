@@ -84,14 +84,27 @@ export default function PaginaPagamentos() {
 
   function selecionarAluno(item) {
     const vinculo = matriculas.find((registro) => registro.ativo && registro.aluno?.id === item.pessoa?.id)
-    const planoPadrao = planos.find((opcao) => opcao.id === vinculo?.plano?.id) || planos[0]
+    const planoPadrao = planos.find((opcao) => opcao.id === vinculo?.plano?.id)
     atualizarErro('')
     atualizarSucesso('')
     atualizarPagamentoEmEdicao(null)
     atualizarAluno(item)
     atualizarPlanoId(planoPadrao ? String(planoPadrao.id) : '')
-    atualizarValorPagamento(planoPadrao?.valor == null ? '' : String(planoPadrao.valor))
+    atualizarValorPagamento(obterValorPadrao(planoPadrao, vinculo))
     requestAnimationFrame(() => referenciaFormulario.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
+  function obterValorPadrao(planoSelecionado, matriculaAtiva) {
+    if (!planoSelecionado) return ''
+    const valorContratado = Number(matriculaAtiva?.valorContratado ?? matriculaAtiva?.plano?.valor)
+    if (matriculaAtiva?.plano?.id === planoSelecionado.id && valorContratado > 0) {
+      const totalPagoCentavos = pagamentos
+        .filter((pagamento) => pagamento.ativo && pagamento.planoAluno?.id === matriculaAtiva.id)
+        .reduce((total, pagamento) => total + Math.round(Number(pagamento.valor || 0) * 100), 0)
+      const restanteCentavos = Math.round(valorContratado * 100) - totalPagoCentavos
+      if (restanteCentavos > 0) return (restanteCentavos / 100).toFixed(2)
+    }
+    return planoSelecionado.valor == null ? '' : String(planoSelecionado.valor)
   }
 
   function editarPagamento(pagamento) {
@@ -140,7 +153,7 @@ export default function PaginaPagamentos() {
           dataPagamento: obterDataHoje(),
           formaPagamento,
         })
-        atualizarSucesso('Pagamento registrado; matrícula vinculada ao plano selecionado.')
+        atualizarSucesso('Pagamento confirmado. A matrícula foi iniciada ou atualizada conforme o ciclo do aluno.')
       }
       atualizarAluno(null)
       atualizarPlanoId('')
@@ -171,7 +184,7 @@ export default function PaginaPagamentos() {
 
   return <ContainerVidro tipo="pagina-admin pagina-gestao">
     <main>
-      <CabecalhoGestao titulo="Pagamentos" descricao="Registre, consulte, corrija e estorne pagamentos da academia." />
+      <CabecalhoGestao titulo="Pagamentos" descricao="Registre pagamentos para iniciar matrículas, quitar ciclos e renovar planos." />
       {erro && <p className="mensagem-erro" role="alert">{erro}</p>}
       {sucesso && <p className="mensagem-sucesso" role="status">{sucesso}</p>}
       <div className="barra-filtros"><label className="campo-formulario">Pesquisar aluno pelo nome
@@ -179,14 +192,15 @@ export default function PaginaPagamentos() {
       </label></div>
       {carregando ? <p role="status">Carregando alunos, matrículas e pagamentos...</p> : erroCarregamento
         ? <p className="mensagem-erro" role="alert">Não foi possível carregar os dados de pagamentos: {erroCarregamento}</p> : <div className="rolagem-tabela">
-        <table className="tabela-dados"><thead><tr><th>ID</th><th>Aluno</th><th>CPF</th><th>Plano ativo</th><th>Valor do plano</th><th>Ação</th></tr></thead>
+        <table className="tabela-dados"><thead><tr><th>ID</th><th>Aluno</th><th>CPF</th><th>Plano vigente</th><th>Valor contratado</th><th>Ação</th></tr></thead>
           <tbody>{filtrados.map((item) => {
             const vinculo = matriculas.find((registro) => registro.ativo && registro.aluno?.id === item.pessoa?.id)
+            const valorVigente = vinculo?.valorContratado ?? vinculo?.plano?.valor
             return <tr key={item.id} className={!pagamentoEmEdicao && aluno?.id === item.id ? 'linha-selecionada' : undefined}>
               <td data-label="ID">{item.id}</td><td data-label="Aluno">{item.pessoa?.nome || 'Pessoa sem nome'}</td>
               <td data-label="CPF">{formatarCpf(item.pessoa?.cpf)}</td>
-              <td data-label="Plano ativo">{vinculo?.plano?.nome || 'Sem matrícula'}</td>
-              <td data-label="Valor do plano">{vinculo?.plano?.valor == null ? '—' : moeda.format(vinculo.plano.valor)}</td>
+              <td data-label="Plano vigente">{vinculo?.plano?.nome || 'Sem matrícula'}</td>
+              <td data-label="Valor contratado">{valorVigente == null ? '—' : moeda.format(valorVigente)}</td>
               <td data-label="Ação" className="acoes-tabela"><button className="botao botao-editar" type="button" disabled={carregando || salvando || acaoEmAndamento} onClick={() => selecionarAluno(item)}>Selecionar</button></td>
             </tr>
           })}</tbody>
@@ -203,7 +217,7 @@ export default function PaginaPagamentos() {
             <select required value={planoId} disabled={!aluno || !planos.length} onChange={(e) => {
               const planoEscolhido = planos.find((item) => String(item.id) === e.target.value)
               atualizarPlanoId(e.target.value)
-              atualizarValorPagamento(planoEscolhido?.valor == null ? '' : String(planoEscolhido.valor))
+              atualizarValorPagamento(obterValorPadrao(planoEscolhido, matricula))
             }}>
               <option value="">Selecione um plano</option>
               {planos.map((opcao) => <option key={opcao.id} value={opcao.id}>
@@ -211,7 +225,7 @@ export default function PaginaPagamentos() {
               </option>)}
             </select>
             {!planos.length && <span>Nenhum plano ativo disponível.</span>}
-            {planos.length > 0 && <span>Ao confirmar, o pagamento será associado ao ciclo ativo ou iniciará uma renovação quando o ciclo já estiver quitado.</span>}
+            {planos.length > 0 && <span>O primeiro pagamento cria a matrícula. Pagamentos seguintes quitam o ciclo vigente ou iniciam a renovação após a quitação; o acesso é liberado quando o total pago cobre o valor contratado.</span>}
           </label> : <p className="texto-auxiliar">Plano do pagamento: {pagamentoEmEdicao.plano?.nome || 'Não vinculado'}.</p>}
           <label className="campo-formulario">Valor recebido (R$)
             <input type="number" required min="0.01" step="0.01" value={valorPagamento}
