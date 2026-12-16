@@ -10,6 +10,16 @@ export function formatarDataLocal(data) {
   return `${dia}/${mes}/${ano}`
 }
 
+export function formatarFormaPagamento(forma) {
+  const rotulos = {
+    DINHEIRO: 'Dinheiro',
+    PIX: 'PIX',
+    CARTAO_CREDITO: 'Cartão de Crédito',
+    CARTAO_DEBITO: 'Cartão de Débito',
+  }
+  return rotulos[forma] || forma || '—'
+}
+
 function formatarDataISO(data) {
   return [data.getFullYear(), String(data.getMonth() + 1).padStart(2, '0'), String(data.getDate()).padStart(2, '0')].join('-')
 }

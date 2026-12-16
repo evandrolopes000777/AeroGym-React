@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
-import { formatarDataLocal } from '../servicos/formatadores.js'
+import { formatarDataLocal, formatarFormaPagamento } from '../servicos/formatadores.js'
 import { lerUsuarioDaSessao } from '../servicos/sessao.js'
 import {
   buscarFichaAtual, buscarProgramacaoSemanal, listarMatriculasDoAluno, listarPagamentosDoAluno, verificarAcesso,
@@ -117,7 +117,7 @@ export default function PaginaAluno() {
               <td data-label="Data">{formatarDataLocal(pagamento.dataPagamento)}</td>
               <td data-label="Plano">{pagamento.plano?.nome || 'Plano não vinculado'}</td>
               <td data-label="Valor">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pagamento.valor)}</td>
-              <td data-label="Forma">{pagamento.formaPagamento}</td>
+              <td data-label="Forma">{formatarFormaPagamento(pagamento.formaPagamento)}</td>
               <td data-label="Situação">{pagamento.ativo ? 'Confirmado' : 'Estornado'}</td>
             </tr>)}</tbody>
           </table>

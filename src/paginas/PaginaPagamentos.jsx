@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import CabecalhoGestao from '../componentes/CabecalhoGestao.jsx'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
-import { formatarCpf, formatarDataLocal, obterDataHoje } from '../servicos/formatadores.js'
+import { formatarCpf, formatarDataLocal, formatarFormaPagamento, obterDataHoje } from '../servicos/formatadores.js'
 import {
   atualizarPagamento, estornarPagamento, listarMatriculas, listarPagamentos,
   listarPessoas, listarPlanos, listarUsuarios, registrarPagamentoComPlano,
 } from '../servicos/servicoRequisicoes.js'
 
-const FORMAS = ['Dinheiro', 'PIX', 'Cartão de Crédito', 'Cartão de Débito']
+const FORMAS = [
+  { valor: 'DINHEIRO', rotulo: 'Dinheiro' },
+  { valor: 'PIX', rotulo: 'PIX' },
+  { valor: 'CARTAO_CREDITO', rotulo: 'Cartão de Crédito' },
+  { valor: 'CARTAO_DEBITO', rotulo: 'Cartão de Débito' },
+]
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 export default function PaginaPagamentos() {
@@ -23,7 +28,7 @@ export default function PaginaPagamentos() {
   const [aluno, atualizarAluno] = useState(null)
   const [planoId, atualizarPlanoId] = useState('')
   const [valorPagamento, atualizarValorPagamento] = useState('')
-  const [formaPagamento, atualizarFormaPagamento] = useState(FORMAS[0])
+  const [formaPagamento, atualizarFormaPagamento] = useState(FORMAS[0].valor)
   const [pagamentoEmEdicao, atualizarPagamentoEmEdicao] = useState(null)
   const [erro, atualizarErro] = useState('')
   const [sucesso, atualizarSucesso] = useState('')
@@ -106,7 +111,7 @@ export default function PaginaPagamentos() {
     atualizarPlanoId('')
     atualizarPagamentoEmEdicao(null)
     atualizarValorPagamento('')
-    atualizarFormaPagamento(FORMAS[0])
+    atualizarFormaPagamento(FORMAS[0].valor)
     atualizarErro('')
     atualizarSucesso('')
   }
@@ -141,7 +146,7 @@ export default function PaginaPagamentos() {
       atualizarPlanoId('')
       atualizarPagamentoEmEdicao(null)
       atualizarValorPagamento('')
-      atualizarFormaPagamento(FORMAS[0])
+      atualizarFormaPagamento(FORMAS[0].valor)
       atualizarVersao((atual) => atual + 1)
     } catch (falha) { atualizarErro(falha.message) }
     finally { atualizarSalvando(false) }
@@ -206,7 +211,7 @@ export default function PaginaPagamentos() {
               </option>)}
             </select>
             {!planos.length && <span>Nenhum plano ativo disponível.</span>}
-            {planos.length > 0 && <span>Ao confirmar, a matrícula ativa será criada ou ajustada para este plano.</span>}
+            {planos.length > 0 && <span>Ao confirmar, o pagamento será associado ao ciclo ativo ou iniciará uma renovação quando o ciclo já estiver quitado.</span>}
           </label> : <p className="texto-auxiliar">Plano do pagamento: {pagamentoEmEdicao.plano?.nome || 'Não vinculado'}.</p>}
           <label className="campo-formulario">Valor recebido (R$)
             <input type="number" required min="0.01" step="0.01" value={valorPagamento}
@@ -214,7 +219,7 @@ export default function PaginaPagamentos() {
           </label>
           <label className="campo-formulario">Forma de pagamento
             <select required value={formaPagamento} onChange={(e) => atualizarFormaPagamento(e.target.value)}>
-              {FORMAS.map((forma) => <option key={forma} value={forma}>{forma}</option>)}
+              {FORMAS.map((forma) => <option key={forma.valor} value={forma.valor}>{forma.rotulo}</option>)}
             </select>
           </label>
           <div className="acoes-formulario">
@@ -252,7 +257,7 @@ export default function PaginaPagamentos() {
               <td data-label="ID">{pagamento.id}</td><td data-label="Aluno">{pagamento.aluno?.nome || '—'}</td>
               <td data-label="Plano">{pagamento.plano?.nome || 'Não vinculado'}</td>
               <td data-label="Data">{formatarDataLocal(pagamento.dataPagamento)}</td><td data-label="Valor">{moeda.format(pagamento.valor)}</td>
-              <td data-label="Forma">{pagamento.formaPagamento}</td><td data-label="Situação">{pagamento.ativo ? 'Confirmado' : 'Estornado'}</td>
+              <td data-label="Forma">{formatarFormaPagamento(pagamento.formaPagamento)}</td><td data-label="Situação">{pagamento.ativo ? 'Confirmado' : 'Estornado'}</td>
               <td data-label="Ações" className="acoes-tabela">
                 {pagamento.ativo && <>
                   <button className="botao botao-editar" type="button" disabled={carregando || salvando || acaoEmAndamento} onClick={() => editarPagamento(pagamento)}>Editar</button>
