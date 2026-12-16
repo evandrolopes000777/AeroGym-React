@@ -37,8 +37,7 @@ export default function PaginaTreinos() {
       .then(([listaFichas, pessoas, catalogo]) => {
         if (cancelado) return
         atualizarFichas(listaFichas)
-        atualizarAlunos(pessoas.filter((pessoa) => pessoa.ativo !== false && pessoa.tipoPessoa === 'ALUNO'
-          && pessoa.nome?.trim().toLocaleLowerCase() !== 'administrador padrão'))
+        atualizarAlunos(pessoas.filter((pessoa) => pessoa.ativo !== false && pessoa.tipoPessoa === 'ALUNO'))
         atualizarExercicios(catalogo.filter((exercicio) => exercicio.ativo !== false))
       })
       .catch((falha) => { if (!cancelado) atualizarErroCarregamento(falha.message) })
@@ -74,7 +73,7 @@ export default function PaginaTreinos() {
 
   function adicionarExercicio(exercicio) {
     atualizarItens((atuais) => [...atuais, {
-      exercicioId: String(exercicio.id), nome: exercicio.nome, series: '0', repeticoes: '0', carga: '0',
+      exercicioId: String(exercicio.id), nome: exercicio.nome, series: '3', repeticoes: '12', carga: '0',
     }])
   }
 

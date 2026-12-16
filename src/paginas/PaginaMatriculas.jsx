@@ -31,8 +31,7 @@ export default function PaginaMatriculas() {
     Promise.all([listarPessoas(), listarPlanos(), listarMatriculas()])
       .then(([pessoas, catalogoPlanos, listaMatriculas]) => {
         if (cancelado) return
-        atualizarAlunos(pessoas.filter((pessoa) => pessoa.ativo !== false && pessoa.tipoPessoa === 'ALUNO'
-          && pessoa.nome?.trim().toLocaleLowerCase() !== 'administrador padrão'))
+        atualizarAlunos(pessoas.filter((pessoa) => pessoa.ativo !== false && pessoa.tipoPessoa === 'ALUNO'))
         atualizarPlanos(catalogoPlanos)
         atualizarMatriculas(listaMatriculas)
       })
