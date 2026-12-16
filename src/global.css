@@ -234,6 +234,57 @@ h2 {
   gap: 20px;
 }
 
+.link-recuperacao {
+  width: min(100%,400px);
+  color: var(--cor-ciano);
+  font-family: 'Quicksand',sans-serif;
+  font-size: .95rem;
+  font-weight: 600;
+  text-align: right;
+  text-decoration: none;
+}
+
+.link-recuperacao:hover {
+  color: var(--cor-destaque);
+  text-decoration: underline;
+}
+
+.link-voltar-autenticacao {
+  display: inline-block;
+  margin-top: 22px;
+  text-align: center;
+}
+
+.texto-recuperacao {
+  width: min(100%,400px);
+  margin: 0 auto 22px;
+  font-family: 'Quicksand',sans-serif;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.acoes-recuperacao {
+  width: min(100%,400px);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.botao-texto {
+  width: auto;
+  min-height: auto;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.botao-texto:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
 .campo-formulario {
   width: min(100%,400px);
   display: flex;

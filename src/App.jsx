@@ -5,6 +5,7 @@ import MenuLateral from './componentes/MenuLateral.jsx'
 import Rodape from './componentes/Rodape.jsx'
 import PaginaInicial from './paginas/PaginaInicial.jsx'
 import PaginaAutenticacao from './paginas/PaginaAutenticacao.jsx'
+import PaginaRecuperacaoSenha from './paginas/PaginaRecuperacaoSenha.jsx'
 import PaginaAdmin from './paginas/PaginaAdmin.jsx'
 import PaginaAluno from './paginas/PaginaAluno.jsx'
 import PaginaAlunos from './paginas/PaginaAlunos.jsx'
@@ -30,7 +31,7 @@ function PainelProtegido({ perfil, children }) {
 export default function Aplicacao() {
   const { pathname: caminhoAtual } = useLocation()
   const navegar = useNavigate()
-  const estaNaPaginaAutenticacao = caminhoAtual === '/formulario'
+  const estaNaPaginaAutenticacao = caminhoAtual === '/formulario' || caminhoAtual === '/recuperar-senha'
   const estaEmPainel = caminhoAtual.startsWith('/painel')
   const usuario = lerUsuarioDaSessao()
   const autenticado = ['ADMIN', 'ALUNO'].includes(usuario?.perfil)
@@ -54,6 +55,7 @@ export default function Aplicacao() {
   const rotas = <Routes>
     <Route path="/" element={autenticado ? <Navigate to={caminhoPainel} replace /> : <PaginaInicial />} />
     <Route path="/formulario" element={autenticado ? <Navigate to={caminhoPainel} replace /> : <PaginaAutenticacao />} />
+    <Route path="/recuperar-senha" element={<PaginaRecuperacaoSenha />} />
     <Route path="/paineladm" element={<PainelProtegido perfil="ADMIN"><PaginaAdmin /></PainelProtegido>} />
     <Route path="/paineladm/alunos" element={<PainelProtegido perfil="ADMIN"><PaginaAlunos /></PainelProtegido>} />
     <Route path="/paineladm/administradores" element={<PainelProtegido perfil="ADMIN"><PaginaAdministradores /></PainelProtegido>} />

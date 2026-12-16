@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
 import { autenticar } from '../servicos/servicoRequisicoes.js'
 
@@ -19,6 +19,9 @@ export default function PaginaAutenticacao() {
     : localizacao.state?.sessaoAlterada
       ? 'Sua conta foi atualizada. Entre novamente com suas novas credenciais.'
       : '')
+  const [sucesso, atualizarSucesso] = useState(() => localizacao.state?.senhaRedefinida
+    ? 'Senha redefinida. Entre com sua nova senha.'
+    : '')
   const [carregando, atualizarCarregando] = useState(false)
 
   async function enviarFormulario(evento) {
@@ -53,6 +56,8 @@ export default function PaginaAutenticacao() {
           <input type="password" id="senha" name="senha" autoComplete="current-password" required
             placeholder="Digite sua senha" value={senha} onChange={(evento) => atualizarSenha(evento.target.value)} />
         </div>
+        <Link className="link-recuperacao" to="/recuperar-senha">Esqueceu sua senha?</Link>
+        {sucesso && <p className="mensagem-sucesso" role="status">{sucesso}</p>}
         {erro && <span className="mensagem-erro" role="alert">{erro}</span>}
         <button type="submit" className="botao botao-primario" disabled={carregando}>
           {carregando ? 'Entrando...' : 'Entrar'}

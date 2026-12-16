@@ -2,6 +2,12 @@ const API_BASE = import.meta.env.DEV
   ? '/api'
   : (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
 export const EVENTO_SESSAO_INVALIDA = 'aerogym:sessao-invalida'
+const ROTAS_AUTENTICACAO_PUBLICAS = new Set([
+  '/usuarios/autenticar',
+  '/usuarios/recuperacao-senha/solicitar',
+  '/usuarios/recuperacao-senha/validar',
+  '/usuarios/recuperacao-senha/redefinir',
+])
 
 async function requisitar(caminho, opcoes = {}) {
   if (!API_BASE) {
@@ -9,7 +15,7 @@ async function requisitar(caminho, opcoes = {}) {
   }
   const token = sessionStorage.getItem('aerogym.token')
   const headers = { 'Content-Type': 'application/json', ...opcoes.headers }
-  if (token) headers.Authorization = 'Bearer ' + token
+  if (token && !ROTAS_AUTENTICACAO_PUBLICAS.has(caminho)) headers.Authorization = 'Bearer ' + token
 
   let resposta
   try {
@@ -26,7 +32,7 @@ async function requisitar(caminho, opcoes = {}) {
   }
   if (!resposta.ok) {
     const sessaoInvalidada = resposta.status === 401 && token
-      && !['/usuarios/autenticar', '/usuarios/sessao'].includes(caminho)
+      && !ROTAS_AUTENTICACAO_PUBLICAS.has(caminho) && caminho !== '/usuarios/sessao'
     if (sessaoInvalidada) {
       const haviaToken = Boolean(sessionStorage.getItem('aerogym.token'))
       sessionStorage.removeItem('aerogym.usuario')
@@ -45,6 +51,15 @@ function enviarJson(caminho, method, dados) {
 
 export function autenticar(email, senha) {
   return enviarJson('/usuarios/autenticar', 'POST', { email, senha })
+}
+export function solicitarCodigoRecuperacao(email) {
+  return enviarJson('/usuarios/recuperacao-senha/solicitar', 'POST', { email })
+}
+export function validarCodigoRecuperacao(email, codigo) {
+  return enviarJson('/usuarios/recuperacao-senha/validar', 'POST', { email, codigo })
+}
+export function redefinirSenhaRecuperacao(tokenRedefinicao, senha) {
+  return enviarJson('/usuarios/recuperacao-senha/redefinir', 'POST', { tokenRedefinicao, senha })
 }
 
 export function listarUsuarios() { return requisitar('/usuarios') }
