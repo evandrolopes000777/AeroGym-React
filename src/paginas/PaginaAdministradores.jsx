@@ -140,16 +140,12 @@ export default function PaginaAdministradores() {
 
   return <ContainerVidro tipo="pagina-admin pagina-gestao">
     <main>
-      <CabecalhoGestao titulo="Gerenciar administradores" descricao="Cadastre contas com perfil de administração." />
+      <CabecalhoGestao titulo="Gerenciar administradores" descricao="Cadastre administradores e mantenha suas contas ativas." />
       {erro && <p className="mensagem-erro" role="alert">{erro}</p>}
       {sucesso && <p className="mensagem-sucesso" role="status">{sucesso}</p>}
       <section className="secao-usuario" aria-labelledby="titulo-form-admin" ref={referenciaFormulario}>
         <h2 id="titulo-form-admin">{emEdicao ? 'Editar conta do administrador' : 'Cadastrar administrador'}</h2>
         <form className="formulario-usuario" onSubmit={salvar}>
-          <label className="campo-formulario">Perfil da conta
-            <input value="Administrador" readOnly aria-readonly="true" />
-          </label>
-          <p className="texto-auxiliar">Os dados pessoais informados são vinculados à conta automaticamente.</p>
           {emEdicao && <label className="opcao-dados-pessoais"><input type="checkbox" checked={editarDadosPessoa}
             onChange={(e) => atualizarEditarDadosPessoa(e.target.checked)} /> Atualizar também os dados pessoais</label>}
           <label className="campo-formulario">Nome
