@@ -71,7 +71,7 @@ export function desativarPlano(id) { return requisitar('/planos/' + id, { method
 export function listarExercicios() { return requisitar('/exercicios') }
 export function cadastrarExercicio(exercicio) { return enviarJson('/exercicios', 'POST', exercicio) }
 export function atualizarExercicio(id, exercicio) { return enviarJson('/exercicios/' + id, 'PUT', exercicio) }
-export function desativarExercicio(id) { return requisitar('/exercicios/' + id, { method: 'DELETE' }) }
+export function excluirExercicio(id) { return requisitar('/exercicios/' + id, { method: 'DELETE' }) }
 
 export function listarMatriculas() { return requisitar('/planos-alunos') }
 export function listarMatriculasDoAluno(alunoId) { return requisitar('/planos-alunos/aluno/' + alunoId) }

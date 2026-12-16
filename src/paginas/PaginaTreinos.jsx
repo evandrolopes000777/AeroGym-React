@@ -64,6 +64,7 @@ export default function PaginaTreinos() {
       atualizarFormulario({ descricao: ficha.descricao || '', alunoId: String(ficha.aluno?.id || '') })
       atualizarItens((ficha.itens || []).map((exercicio) => ({
         exercicioId: String(exercicio.exercicio?.id || ''), nome: exercicio.exercicio?.nome || '',
+        grupoMuscular: exercicio.exercicio?.grupoMuscular || '',
         series: String(exercicio.series ?? ''), repeticoes: String(exercicio.repeticoes ?? ''), carga: String(exercicio.carga ?? ''),
       })))
       requestAnimationFrame(() => referenciaFormulario.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
@@ -73,7 +74,8 @@ export default function PaginaTreinos() {
 
   function adicionarExercicio(exercicio) {
     atualizarItens((atuais) => [...atuais, {
-      exercicioId: String(exercicio.id), nome: exercicio.nome, series: '3', repeticoes: '12', carga: '0',
+      exercicioId: String(exercicio.id), nome: exercicio.nome, grupoMuscular: exercicio.grupoMuscular || '',
+      series: '3', repeticoes: '12', carga: '0',
     }])
   }
 
@@ -88,6 +90,7 @@ export default function PaginaTreinos() {
     atualizarSalvando(true)
     const dadosItens = itens.map((item) => ({
       exercicioId: Number(item.exercicioId), series: Number(item.series),
+      nomeExercicio: item.nome, grupoMuscularExercicio: item.grupoMuscular,
       repeticoes: Number(item.repeticoes), carga: Number(item.carga),
     }))
     const payload = emEdicao

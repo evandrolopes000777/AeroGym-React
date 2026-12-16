@@ -32,6 +32,7 @@ function prepararDias(programacao) {
       itens: (treino?.itens || []).map((item) => ({
         exercicioId: String(item.exercicio?.id || ''),
         nome: item.exercicio?.nome || 'Exercício',
+        grupoMuscular: item.exercicio?.grupoMuscular || '',
         series: String(item.series ?? ''),
         repeticoes: String(item.repeticoes ?? ''),
         carga: String(item.carga ?? ''),
@@ -109,7 +110,8 @@ export default function EditorProgramacaoSemanal({ alunos, exercicios, versao, a
     atualizarDia(diaSelecionado, (dia) => ({
       ...dia,
       itens: [...dia.itens, {
-        exercicioId: String(exercicio.id), nome: exercicio.nome, series: '3', repeticoes: '12', carga: '0',
+        exercicioId: String(exercicio.id), nome: exercicio.nome, grupoMuscular: exercicio.grupoMuscular || '',
+        series: '3', repeticoes: '12', carga: '0',
       }],
     }))
   }
@@ -153,6 +155,8 @@ export default function EditorProgramacaoSemanal({ alunos, exercicios, versao, a
             descricao: dia.descricao.trim() || `Treino de ${DIAS_SEMANA.find((item) => item.codigo === dia.diaSemana).nome}`,
             itens: dia.itens.map((item) => ({
               exercicioId: Number(item.exercicioId),
+              nomeExercicio: item.nome,
+              grupoMuscularExercicio: item.grupoMuscular,
               series: Number(item.series),
               repeticoes: Number(item.repeticoes),
               carga: Number(item.carga),
@@ -250,7 +254,7 @@ export default function EditorProgramacaoSemanal({ alunos, exercicios, versao, a
           {exerciciosDoDia.map((item, indice) => <div className="item-treino" key={`${item.exercicioId}-${indice}`}>
             <div className="identificacao-exercicio-treino">
               <strong>{item.nome}</strong>
-              <span className="grupo-muscular-exercicio">Grupo muscular: {exercicios.find((exercicio) => String(exercicio.id) === item.exercicioId)?.grupoMuscular || 'não informado'}</span>
+              <span className="grupo-muscular-exercicio">Grupo muscular: {item.grupoMuscular || exercicios.find((exercicio) => String(exercicio.id) === item.exercicioId)?.grupoMuscular || 'não informado'}</span>
             </div>
             <label>Séries<input aria-label={`Séries de ${item.nome}`} type="number" required min="1" step="1" value={item.series}
               onChange={(evento) => alterarItem(indice, 'series', evento.target.value)} /></label>

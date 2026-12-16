@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import CabecalhoGestao from '../componentes/CabecalhoGestao.jsx'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
-import { atualizarExercicio, cadastrarExercicio, desativarExercicio, listarExercicios } from '../servicos/servicoRequisicoes.js'
+import { atualizarExercicio, cadastrarExercicio, excluirExercicio, listarExercicios } from '../servicos/servicoRequisicoes.js'
 
 const VAZIO = { nome: '', grupoMuscular: '' }
 
@@ -58,12 +58,12 @@ export default function PaginaExercicios() {
     finally { atualizarSalvando(false) }
   }
 
-  async function desativar(exercicio) {
-    if (!window.confirm(`Desativar o exercício "${exercicio.nome}"?`)) return
+  async function apagar(exercicio) {
+    if (!window.confirm(`Apagar o exercício "${exercicio.nome}" do catálogo? Ele continuará aparecendo nos treinos já cadastrados.`)) return
     atualizarErro('')
     atualizarSucesso('')
     atualizarAcaoEmAndamento(true)
-    try { await desativarExercicio(exercicio.id); atualizarSucesso('Exercício desativado.'); atualizarVersao((atual) => atual + 1) }
+    try { await excluirExercicio(exercicio.id); atualizarSucesso('Exercício apagado do catálogo. Os treinos existentes foram preservados.'); atualizarVersao((atual) => atual + 1) }
     catch (falha) { atualizarErro(falha.message) }
     finally { atualizarAcaoEmAndamento(false) }
   }
@@ -110,7 +110,7 @@ export default function PaginaExercicios() {
             <td data-label="ID">{exercicio.id}</td><td data-label="Nome">{exercicio.nome}</td>
             <td data-label="Grupo muscular">{exercicio.grupoMuscular || '—'}</td><td data-label="Ações" className="acoes-tabela">
               <button className="botao botao-editar" type="button" disabled={carregando || salvando || acaoEmAndamento} onClick={() => editar(exercicio)}>Editar</button>
-              <button className="botao botao-excluir" type="button" disabled={carregando || salvando || acaoEmAndamento} onClick={() => desativar(exercicio)}>Desativar</button>
+              <button className="botao botao-excluir" type="button" disabled={carregando || salvando || acaoEmAndamento} onClick={() => apagar(exercicio)}>Apagar</button>
             </td>
           </tr>)}</tbody>
         </table>
