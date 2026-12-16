@@ -37,7 +37,7 @@ export default function PaginaTreinos() {
       .then(([listaFichas, pessoas, catalogo]) => {
         if (cancelado) return
         atualizarFichas(listaFichas)
-        atualizarAlunos(pessoas.filter((pessoa) => pessoa.ativo !== false && pessoa.isAdministrador !== true
+        atualizarAlunos(pessoas.filter((pessoa) => pessoa.ativo !== false && pessoa.tipoPessoa === 'ALUNO'
           && pessoa.nome?.trim().toLocaleLowerCase() !== 'administrador padrão'))
         atualizarExercicios(catalogo.filter((exercicio) => exercicio.ativo !== false))
       })
@@ -154,7 +154,7 @@ export default function PaginaTreinos() {
             </select>
           </label>
           <label className="campo-formulario">Descrição
-            <input required maxLength="255" value={formulario.descricao} onChange={(e) => atualizarFormulario({ ...formulario, descricao: e.target.value })} />
+            <input required maxLength="200" value={formulario.descricao} onChange={(e) => atualizarFormulario({ ...formulario, descricao: e.target.value })} />
           </label>
           <div className="seletor-exercicios">
             <h3>Exercícios disponíveis</h3>

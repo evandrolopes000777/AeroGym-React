@@ -18,7 +18,7 @@ export default function PaginaControleAcesso() {
   useEffect(() => {
     let cancelado = false
     listarPessoas().then((dados) => {
-      if (!cancelado) atualizarPessoas(dados.filter((pessoa) => pessoa.isAdministrador !== true
+      if (!cancelado) atualizarPessoas(dados.filter((pessoa) => pessoa.tipoPessoa === 'ALUNO'
         && pessoa.nome?.trim().toLocaleLowerCase() !== 'administrador padrão'))
     }).catch((falha) => { if (!cancelado) atualizarErro(falha.message) })
       .finally(() => { if (!cancelado) atualizarCarregando(false) })
@@ -40,7 +40,7 @@ export default function PaginaControleAcesso() {
     try {
       const pessoa = pessoaSelecionada || await buscarPessoa(Number(idPesquisa.trim()))
       if (idVerificacao !== verificacaoAtual.current) return
-      if (pessoa.isAdministrador === true || pessoa.nome?.trim().toLocaleLowerCase() === 'administrador padrão') {
+      if (pessoa.tipoPessoa !== 'ALUNO' || pessoa.nome?.trim().toLocaleLowerCase() === 'administrador padrão') {
         atualizarErro('Administradores não fazem parte da lista de controle de acesso.')
         return
       }

@@ -73,7 +73,6 @@ export default function PaginaAlunos() {
           await atualizarPessoa(emEdicao.pessoa.id, {
             nome: formulario.nome.trim(), cpf: formulario.cpf,
             telefone: formulario.telefone.trim(), dataNascimento: formulario.dataNascimento,
-            isAdministrador: false,
           })
         }
         await atualizarUsuario(emEdicao.id, {
@@ -135,7 +134,7 @@ export default function PaginaAlunos() {
               value={formulario.cpf} onChange={(e) => atualizarFormulario({ ...formulario, cpf: e.target.value.replace(/\D/g, '').slice(0, 11) })} />
           </label>
           <label className="campo-formulario">Telefone
-            <input required pattern="[0-9()+ -]{8,20}" maxLength="20" disabled={identidadeBloqueada}
+            <input required pattern="[0-9()+ -]{8,15}" maxLength="15" disabled={identidadeBloqueada}
               value={formulario.telefone} onChange={(e) => atualizarFormulario({ ...formulario, telefone: e.target.value })} />
           </label>
           <label className="campo-formulario">Data de nascimento

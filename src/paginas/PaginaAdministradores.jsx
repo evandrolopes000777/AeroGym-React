@@ -77,7 +77,6 @@ export default function PaginaAdministradores() {
             nome: formulario.nome.trim(), cpf: formulario.cpf,
             telefone: formulario.telefone.trim(),
             dataNascimento: formulario.dataNascimento,
-            isAdministrador: true,
           })
         }
         await atualizarUsuario(emEdicao.id, {
@@ -96,7 +95,7 @@ export default function PaginaAdministradores() {
         if (!pessoa) {
           pessoa = await cadastrarPessoa({
             nome: formulario.nome.trim(), cpf: formulario.cpf, telefone: formulario.telefone.trim(),
-            dataNascimento: formulario.dataNascimento, isAdministrador: true,
+            dataNascimento: formulario.dataNascimento, tipoPessoa: 'ADMINISTRADOR',
           })
           atualizarPessoaPendente(pessoa)
         }
@@ -156,7 +155,7 @@ export default function PaginaAdministradores() {
               onChange={(e) => atualizarFormulario({ ...formulario, cpf: e.target.value.replace(/\D/g, '').slice(0, 11) })} />
           </label>
           <label className="campo-formulario">Telefone
-            <input pattern="[0-9()+ -]{8,20}" maxLength="20" disabled={pessoaBloqueada}
+            <input pattern="[0-9()+ -]{8,15}" maxLength="15" disabled={pessoaBloqueada}
               value={formulario.telefone}
               onChange={(e) => atualizarFormulario({ ...formulario, telefone: e.target.value })} />
           </label>

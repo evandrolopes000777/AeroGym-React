@@ -13,7 +13,7 @@ export default function PaginaAdmin() {
       .then(([pessoas, planos, exercicios, matriculas, pagamentos, treinos]) => {
         if (cancelado) return
         atualizarResumos([
-          { titulo: 'Alunos ativos', valor: pessoas.filter((pessoa) => pessoa.ativo !== false && !pessoa.isAdministrador
+          { titulo: 'Alunos ativos', valor: pessoas.filter((pessoa) => pessoa.ativo !== false && pessoa.tipoPessoa === 'ALUNO'
             && pessoa.nome?.trim().toLocaleLowerCase() !== 'administrador padrão').length, caminho: '/paineladm/alunos' },
           { titulo: 'Planos disponíveis', valor: planos.length, caminho: '/paineladm/planos' },
           { titulo: 'Exercícios no catálogo', valor: exercicios.length, caminho: '/paineladm/exercicios' },
