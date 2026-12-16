@@ -6,7 +6,7 @@ import { formatarCpf, obterDataOntem } from '../servicos/formatadores.js'
 import { lerUsuarioDaSessao } from '../servicos/sessao.js'
 import { atualizarPessoa, atualizarUsuario, cadastrarPessoa, cadastrarUsuario, desativarUsuario, listarPessoas, listarUsuarios } from '../servicos/servicoRequisicoes.js'
 
-const FORMULARIO_VAZIO = { nome: '', cpf: '', telefone: '', dataNascimento: '', login: '', senha: '' }
+const FORMULARIO_VAZIO = { nome: '', cpf: '', telefone: '', dataNascimento: '', email: '', senha: '' }
 
 export default function PaginaAdministradores() {
   const navegar = useNavigate()
@@ -51,7 +51,7 @@ export default function PaginaAdministradores() {
     atualizarFormulario({
       nome: admin.pessoa?.nome || '', cpf: admin.pessoa?.cpf?.replace(/\D/g, '') || '',
       telefone: admin.pessoa?.telefone || '', dataNascimento: admin.pessoa?.dataNascimento || '',
-      login: admin.login || '', senha: '',
+      email: admin.email || '', senha: '',
     })
     requestAnimationFrame(() => referenciaFormulario.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
@@ -70,6 +70,7 @@ export default function PaginaAdministradores() {
     atualizarErro('')
     atualizarSucesso('')
     atualizarSalvando(true)
+    let dadosPessoaSalvos = false
     try {
       if (emEdicao) {
         if (editarDadosPessoa) {
@@ -78,9 +79,10 @@ export default function PaginaAdministradores() {
             telefone: formulario.telefone.trim(),
             dataNascimento: formulario.dataNascimento,
           })
+          dadosPessoaSalvos = true
         }
         await atualizarUsuario(emEdicao.id, {
-          login: formulario.login.trim(), senha: formulario.senha || undefined, perfil: 'ADMIN',
+          email: formulario.email.trim(), senha: formulario.senha || undefined, perfil: 'ADMIN',
         })
         const usuarioAtual = JSON.parse(sessionStorage.getItem('aerogym.usuario') || 'null')
         if (emEdicao.id === usuarioAtual?.id) {
@@ -100,7 +102,7 @@ export default function PaginaAdministradores() {
           atualizarPessoaPendente(pessoa)
         }
         try {
-          await cadastrarUsuario({ login: formulario.login.trim(), senha: formulario.senha, perfil: 'ADMIN', pessoaId: pessoa.id })
+          await cadastrarUsuario({ email: formulario.email.trim(), senha: formulario.senha, perfil: 'ADMIN', pessoaId: pessoa.id })
         } catch (falha) {
           throw new Error(`Pessoa criada (ID ${pessoa.id}), mas a conta não foi criada: ${falha.message}. Tente novamente para concluir a associação.`, { cause: falha })
         }
@@ -111,12 +113,17 @@ export default function PaginaAdministradores() {
       atualizarEmEdicao(null)
       atualizarEditarDadosPessoa(false)
       atualizarVersao((atual) => atual + 1)
-    } catch (falha) { atualizarErro(falha.message) }
+    } catch (falha) {
+      if (dadosPessoaSalvos) {
+        atualizarErro(`Os dados pessoais foram salvos, mas não foi possível atualizar a conta do administrador: ${falha.message}`)
+        atualizarVersao((atual) => atual + 1)
+      } else atualizarErro(falha.message)
+    }
     finally { atualizarSalvando(false) }
   }
 
   async function desativar(admin) {
-    if (!window.confirm(`Desativar o administrador "${admin.login}"?`)) return
+    if (!window.confirm(`Desativar o administrador "${admin.email}"?`)) return
     atualizarErro('')
     atualizarSucesso('')
     atualizarAcaoEmAndamento(true)
@@ -163,9 +170,9 @@ export default function PaginaAdministradores() {
             <input type="date" required max={obterDataOntem()} disabled={pessoaBloqueada} value={formulario.dataNascimento}
               onChange={(e) => atualizarFormulario({ ...formulario, dataNascimento: e.target.value })} />
           </label>
-          <label className="campo-formulario">Login
-            <input required maxLength="50" autoComplete="username" value={formulario.login}
-              onChange={(e) => atualizarFormulario({ ...formulario, login: e.target.value })} />
+          <label className="campo-formulario">E-mail
+            <input type="email" required maxLength="100" autoComplete="email" placeholder="exemplo@email.com" value={formulario.email}
+              onChange={(e) => atualizarFormulario({ ...formulario, email: e.target.value })} />
           </label>
           <label className="campo-formulario">Senha {emEdicao && <span>(em branco mantém a senha)</span>}
             <input type="password" required={!emEdicao} minLength="5" maxLength="100" autoComplete="new-password"
@@ -184,11 +191,11 @@ export default function PaginaAdministradores() {
       </label></div>
       {carregando ? <p role="status">Carregando administradores...</p> : erroCarregamento
         ? <p className="mensagem-erro" role="alert">Não foi possível carregar os administradores: {erroCarregamento}</p> : <div className="rolagem-tabela">
-        <table className="tabela-dados"><thead><tr><th>ID</th><th>Nome</th><th>CPF</th><th>Login</th><th>Ações</th></tr></thead>
+        <table className="tabela-dados"><thead><tr><th>ID</th><th>Nome</th><th>CPF</th><th>E-mail</th><th>Ações</th></tr></thead>
           <tbody>{filtrados.map((admin) => <tr key={admin.id} className={emEdicao?.id === admin.id ? 'linha-selecionada' : undefined}>
             <td data-label="ID">{admin.id}</td><td data-label="Nome">{admin.pessoa?.nome || 'Pessoa sem nome'}</td>
             <td data-label="CPF">{formatarCpf(admin.pessoa?.cpf)}</td>
-            <td data-label="Login">{admin.login}</td><td data-label="Ações" className="acoes-tabela">
+            <td data-label="E-mail">{admin.email}</td><td data-label="Ações" className="acoes-tabela">
               <button className="botao botao-editar" type="button" disabled={carregando || salvando || acaoEmAndamento} onClick={() => editar(admin)}>Editar</button>
               <button className="botao botao-excluir" type="button" disabled={admin.id === usuarioLogado?.id || carregando || salvando || acaoEmAndamento}
                 title={admin.id === usuarioLogado?.id ? 'Não é possível desativar a própria conta.' : undefined}

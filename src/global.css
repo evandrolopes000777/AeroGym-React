@@ -215,19 +215,19 @@ h2 {
 
 /* Formulários, tabelas e feedback */
 
-.pagina-login {
+.pagina-autenticacao {
   max-width: 560px;
 }
 
-.cartao-login h1 {
+.cartao-autenticacao h1 {
   font-size: 2.25rem;
 }
 
-.cartao-login h2 {
+.cartao-autenticacao h2 {
   margin-bottom: 24px;
 }
 
-.cartao-login form {
+.cartao-autenticacao form {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -530,7 +530,7 @@ h2 {
   .cartao-funcionalidades {
     padding: 20px 18px;
   }
-  .pagina-login {
+  .pagina-autenticacao {
     max-width: 560px;
   }
   .pagina-admin {
@@ -567,17 +567,17 @@ h2 {
   .cartao-funcionalidades h2 {
     font-size: 1.6rem;
   }
-  .pagina-login {
+  .pagina-autenticacao {
     padding: 24px 18px;
   }
-  .cartao-login h1 {
+  .cartao-autenticacao h1 {
     font-size: 1.9rem;
   }
   .campo-formulario input {
     height: 46px;
     font-size: 16px;
   }
-  .cartao-login .botao {
+  .cartao-autenticacao .botao {
     width: 100%;
     max-width: 400px;
     min-height: 46px;

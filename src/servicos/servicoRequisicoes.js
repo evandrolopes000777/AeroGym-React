@@ -26,13 +26,13 @@ async function requisitar(caminho, opcoes = {}) {
   }
   if (!resposta.ok) {
     const sessaoInvalidada = resposta.status === 401 && token
-      && !['/usuarios/login', '/usuarios/sessao'].includes(caminho)
+      && !['/usuarios/autenticar', '/usuarios/sessao'].includes(caminho)
     if (sessaoInvalidada) {
       const haviaToken = Boolean(sessionStorage.getItem('aerogym.token'))
       sessionStorage.removeItem('aerogym.usuario')
       sessionStorage.removeItem('aerogym.token')
       if (haviaToken) window.dispatchEvent(new Event(EVENTO_SESSAO_INVALIDA))
-      throw new Error('Sua sessão não está mais ativa. Faça login novamente.')
+      throw new Error('Sua sessão não está mais ativa. Autentique-se novamente.')
     }
     throw new Error(dados?.mensagem || dados?.detail || 'Não foi possível processar a solicitação.')
   }
@@ -43,8 +43,8 @@ function enviarJson(caminho, method, dados) {
   return requisitar(caminho, { method, body: JSON.stringify(dados) })
 }
 
-export function autenticar(login, senha) {
-  return enviarJson('/usuarios/login', 'POST', { login, senha })
+export function autenticar(email, senha) {
+  return enviarJson('/usuarios/autenticar', 'POST', { email, senha })
 }
 
 export function listarUsuarios() { return requisitar('/usuarios') }

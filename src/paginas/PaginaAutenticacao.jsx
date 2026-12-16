@@ -3,18 +3,19 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import ContainerVidro from '../componentes/ContainerVidro.jsx'
 import { autenticar } from '../servicos/servicoRequisicoes.js'
 
-const credenciaisTeste = {
-  login: import.meta.env.VITE_TEST_LOGIN || 'admin@aerogym.local',
-  senha: import.meta.env.VITE_TEST_PASSWORD || 'SenhaSuperForte',
-}
+const credenciaisTeste = import.meta.env.DEV
+  && import.meta.env.VITE_TEST_EMAIL?.trim()
+  && import.meta.env.VITE_TEST_PASSWORD
+  ? { email: import.meta.env.VITE_TEST_EMAIL.trim(), senha: import.meta.env.VITE_TEST_PASSWORD }
+  : null
 
-export default function PaginaLogin() {
+export default function PaginaAutenticacao() {
   const navegar = useNavigate()
   const localizacao = useLocation()
-  const [login, atualizarLogin] = useState('')
+  const [email, atualizarEmail] = useState('')
   const [senha, atualizarSenha] = useState('')
   const [erro, atualizarErro] = useState(() => localizacao.state?.sessaoInvalida
-    ? 'Sua sessão não está mais ativa. Faça login novamente.'
+    ? 'Sua sessão não está mais ativa. Autentique-se novamente.'
     : localizacao.state?.sessaoAlterada
       ? 'Sua conta foi atualizada. Entre novamente com suas novas credenciais.'
       : '')
@@ -25,7 +26,7 @@ export default function PaginaLogin() {
     atualizarErro('')
     atualizarCarregando(true)
     try {
-      const resposta = await autenticar(login.trim(), senha)
+      const resposta = await autenticar(email.trim(), senha)
       const usuario = resposta.usuario
       sessionStorage.setItem('aerogym.usuario', JSON.stringify(usuario))
       sessionStorage.setItem('aerogym.token', resposta.token)
@@ -37,15 +38,15 @@ export default function PaginaLogin() {
     }
   }
 
-  return <ContainerVidro tipo="pagina-login">
-    <main className="cartao-login">
+  return <ContainerVidro tipo="pagina-autenticacao">
+    <main className="cartao-autenticacao">
       <h1>Bem vindo ao Aero Gym!</h1>
-      <h2>Faça o seu login!</h2>
-      <form id="form-login" onSubmit={enviarFormulario}>
+      <h2>Acesse sua conta</h2>
+      <form id="form-autenticacao" onSubmit={enviarFormulario}>
         <div className="campo-formulario">
-          <label htmlFor="login">Login</label>
-          <input type="text" id="login" name="login" autoComplete="username" required
-            placeholder="Digite seu login" value={login} onChange={(evento) => atualizarLogin(evento.target.value)} />
+          <label htmlFor="email">E-mail</label>
+          <input type="email" id="email" name="email" autoComplete="email" maxLength="100" required
+            placeholder="exemplo@email.com" value={email} onChange={(evento) => atualizarEmail(evento.target.value)} />
         </div>
         <div className="campo-formulario">
           <label htmlFor="senha">Senha</label>
@@ -54,14 +55,14 @@ export default function PaginaLogin() {
         </div>
         {erro && <span className="mensagem-erro" role="alert">{erro}</span>}
         <button type="submit" className="botao botao-primario" disabled={carregando}>
-          {carregando ? 'Entrando...' : 'Login'}
+          {carregando ? 'Entrando...' : 'Entrar'}
         </button>
       </form>
     </main>
-    <aside className="credenciais-demonstracao" aria-label="Credenciais para avaliação">
+    {import.meta.env.DEV && credenciaisTeste && <aside className="credenciais-demonstracao" aria-label="Credenciais para avaliação">
       <h2>Acesso para avaliação</h2>
-      <p><strong>Login:</strong> <code>{credenciaisTeste.login}</code></p>
+      <p><strong>E-mail:</strong> <code>{credenciaisTeste.email}</code></p>
       <p><strong>Senha:</strong> <code>{credenciaisTeste.senha}</code></p>
-    </aside>
+    </aside>}
   </ContainerVidro>
 }

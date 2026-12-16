@@ -7,7 +7,7 @@ import {
   listarPessoas, listarUsuarios, atualizarPessoa,
 } from '../servicos/servicoRequisicoes.js'
 
-const FORMULARIO_VAZIO = { nome: '', cpf: '', telefone: '', dataNascimento: '', login: '', senha: '' }
+const FORMULARIO_VAZIO = { nome: '', cpf: '', telefone: '', dataNascimento: '', email: '', senha: '' }
 
 export default function PaginaAlunos() {
   const [alunos, atualizarAlunos] = useState([])
@@ -57,7 +57,7 @@ export default function PaginaAlunos() {
     atualizarEditarDadosPessoa(false)
     atualizarFormulario({
       nome: aluno.pessoa?.nome || '', cpf: aluno.pessoa?.cpf?.replace(/\D/g, '') || '', telefone: aluno.pessoa?.telefone || '',
-      dataNascimento: aluno.pessoa?.dataNascimento || '', login: aluno.login || '', senha: '',
+      dataNascimento: aluno.pessoa?.dataNascimento || '', email: aluno.email || '', senha: '',
     })
     requestAnimationFrame(() => referenciaFormulario.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
@@ -67,6 +67,7 @@ export default function PaginaAlunos() {
     atualizarErro('')
     atualizarSucesso('')
     atualizarSalvando(true)
+    let dadosPessoaSalvos = false
     try {
       if (emEdicao) {
         if (editarDadosPessoa) {
@@ -74,16 +75,17 @@ export default function PaginaAlunos() {
             nome: formulario.nome.trim(), cpf: formulario.cpf,
             telefone: formulario.telefone.trim(), dataNascimento: formulario.dataNascimento,
           })
+          dadosPessoaSalvos = true
         }
         await atualizarUsuario(emEdicao.id, {
-          login: formulario.login.trim(), senha: formulario.senha || undefined, perfil: 'ALUNO',
+          email: formulario.email.trim(), senha: formulario.senha || undefined, perfil: 'ALUNO',
         })
         atualizarSucesso(editarDadosPessoa ? 'Conta e dados pessoais atualizados.' : 'Dados da conta atualizados.')
       } else {
         await cadastrarAluno({
           nome: formulario.nome.trim(), cpf: formulario.cpf,
           telefone: formulario.telefone.trim(), dataNascimento: formulario.dataNascimento,
-          login: formulario.login.trim(), senha: formulario.senha,
+          email: formulario.email.trim(), senha: formulario.senha,
         })
         atualizarSucesso('Aluno cadastrado com sucesso.')
       }
@@ -91,12 +93,17 @@ export default function PaginaAlunos() {
       atualizarEmEdicao(null)
       atualizarEditarDadosPessoa(false)
       atualizarVersao((atual) => atual + 1)
-    } catch (falha) { atualizarErro(falha.message) }
+    } catch (falha) {
+      if (dadosPessoaSalvos) {
+        atualizarErro(`Os dados pessoais foram salvos, mas não foi possível atualizar a conta do aluno: ${falha.message}`)
+        atualizarVersao((atual) => atual + 1)
+      } else atualizarErro(falha.message)
+    }
     finally { atualizarSalvando(false) }
   }
 
   async function desativar(aluno) {
-    if (!window.confirm(`Desativar o aluno "${aluno.pessoa?.nome || aluno.login}"?`)) return
+    if (!window.confirm(`Desativar o aluno "${aluno.pessoa?.nome || aluno.email}"?`)) return
     atualizarErro('')
     atualizarSucesso('')
     atualizarAcaoEmAndamento(true)
@@ -119,10 +126,6 @@ export default function PaginaAlunos() {
       <section className="secao-usuario" aria-labelledby="titulo-form-aluno" ref={referenciaFormulario}>
         <h2 id="titulo-form-aluno">{emEdicao ? 'Editar conta do aluno' : 'Cadastrar aluno'}</h2>
         <form className="formulario-usuario" onSubmit={salvar}>
-          <label className="campo-formulario">Perfil da conta
-            <input value="Aluno" readOnly aria-readonly="true" />
-          </label>
-          <p className="texto-auxiliar">Os dados pessoais identificam o aluno e são vinculados à conta automaticamente.</p>
           {emEdicao && <label className="opcao-dados-pessoais"><input type="checkbox" checked={editarDadosPessoa}
             onChange={(e) => atualizarEditarDadosPessoa(e.target.checked)} /> Atualizar também os dados pessoais</label>}
           <label className="campo-formulario">Nome
@@ -134,16 +137,16 @@ export default function PaginaAlunos() {
               value={formulario.cpf} onChange={(e) => atualizarFormulario({ ...formulario, cpf: e.target.value.replace(/\D/g, '').slice(0, 11) })} />
           </label>
           <label className="campo-formulario">Telefone
-            <input required pattern="[0-9()+ -]{8,15}" maxLength="15" disabled={identidadeBloqueada}
+            <input pattern="[0-9()+ -]{8,15}" maxLength="15" disabled={identidadeBloqueada}
               value={formulario.telefone} onChange={(e) => atualizarFormulario({ ...formulario, telefone: e.target.value })} />
           </label>
           <label className="campo-formulario">Data de nascimento
             <input type="date" required max={obterDataOntem()} disabled={identidadeBloqueada}
               value={formulario.dataNascimento} onChange={(e) => atualizarFormulario({ ...formulario, dataNascimento: e.target.value })} />
           </label>
-          <label className="campo-formulario">Login
-            <input required maxLength="50" autoComplete="username" value={formulario.login}
-              onChange={(e) => atualizarFormulario({ ...formulario, login: e.target.value })} />
+          <label className="campo-formulario">E-mail
+            <input type="email" required maxLength="100" autoComplete="email" placeholder="exemplo@email.com" value={formulario.email}
+              onChange={(e) => atualizarFormulario({ ...formulario, email: e.target.value })} />
           </label>
           <label className="campo-formulario">Senha {emEdicao && <span>(em branco mantém a senha)</span>}
             <input type="password" autoComplete={emEdicao ? 'new-password' : 'new-password'}
@@ -164,11 +167,11 @@ export default function PaginaAlunos() {
       {carregando ? <p role="status">Carregando alunos...</p> : erroCarregamento
         ? <p className="mensagem-erro" role="alert">Não foi possível carregar os alunos: {erroCarregamento}</p> : <div className="rolagem-tabela">
         <table className="tabela-dados">
-          <thead><tr><th>ID</th><th>Nome</th><th>CPF</th><th>Telefone</th><th>Nascimento</th><th>Login</th><th>Ações</th></tr></thead>
+          <thead><tr><th>ID</th><th>Nome</th><th>CPF</th><th>Telefone</th><th>Nascimento</th><th>E-mail</th><th>Ações</th></tr></thead>
           <tbody>{filtrados.map((aluno) => <tr key={aluno.id} className={emEdicao?.id === aluno.id ? 'linha-selecionada' : undefined}>
             <td data-label="ID">{aluno.id}</td><td data-label="Nome">{aluno.pessoa?.nome || 'Pessoa sem nome'}</td>
             <td data-label="CPF">{formatarCpf(aluno.pessoa?.cpf)}</td><td data-label="Telefone">{aluno.pessoa?.telefone || '—'}</td>
-            <td data-label="Nascimento">{formatarDataLocal(aluno.pessoa?.dataNascimento)}</td><td data-label="Login">{aluno.login}</td>
+            <td data-label="Nascimento">{formatarDataLocal(aluno.pessoa?.dataNascimento)}</td><td data-label="E-mail">{aluno.email}</td>
             <td data-label="Ações" className="acoes-tabela"><button className="botao botao-editar" type="button" disabled={carregando || salvando || acaoEmAndamento} onClick={() => editar(aluno)}>Editar</button>
               <button className="botao botao-excluir" type="button" disabled={carregando || salvando || acaoEmAndamento} onClick={() => desativar(aluno)}>Desativar</button></td>
           </tr>)}</tbody>
