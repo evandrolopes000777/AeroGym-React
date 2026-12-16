@@ -16,6 +16,18 @@ const DIAS_SEMANA = [
   { codigo: 'SABADO', nome: 'Sábado' },
 ]
 
+function dataHojeLocal() {
+  const hoje = new Date()
+  const mes = String(hoje.getMonth() + 1).padStart(2, '0')
+  const dia = String(hoje.getDate()).padStart(2, '0')
+  return [hoje.getFullYear(), mes, dia].join('-')
+}
+
+function statusMatricula(matricula) {
+  if (matricula?.dataVencimento && matricula.dataVencimento < dataHojeLocal()) return 'Vencida'
+  return matricula?.ativo ? 'Ativa' : 'Inativa'
+}
+
 export default function PaginaAluno() {
   const usuario = lerUsuarioDaSessao()
   const alunoId = usuario?.pessoa?.id
@@ -42,7 +54,7 @@ export default function PaginaAluno() {
       if (cancelado) return
       const falhas = []
       if (resultadoMatricula.status === 'fulfilled') {
-        atualizarMatricula(resultadoMatricula.value.find((item) => item.ativo) || null)
+        atualizarMatricula(resultadoMatricula.value.find((item) => item.ativo) || resultadoMatricula.value[0] || null)
       } else falhas.push(resultadoMatricula.reason.message)
       if (resultadoFicha.status === 'fulfilled') atualizarFicha(resultadoFicha.value)
       if (resultadoProgramacao.status === 'fulfilled') atualizarProgramacaoSemanal(resultadoProgramacao.value)
@@ -69,7 +81,7 @@ export default function PaginaAluno() {
         <section className="secao-usuario" aria-labelledby="titulo-plano">
           <h2 id="titulo-plano">Seu plano</h2>
           {matricula ? <div className="resumo-aluno">
-            <p><strong>Status:</strong> {matricula.ativo ? 'Ativo' : 'Inativo'}</p>
+            <p><strong>Status:</strong> {statusMatricula(matricula)}</p>
             <p><strong>Plano:</strong> {matricula.plano?.nome || '—'}</p>
             <p><strong>Vencimento:</strong> {formatarDataLocal(matricula.dataVencimento)}</p>
           </div> : <p>Você não possui um plano ativo no momento.</p>}
