@@ -15,6 +15,13 @@ const FORMAS = [
 ]
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
+function somarDias(dataIso, dias) {
+  const [ano, mes, dia] = dataIso.split('-').map(Number)
+  const data = new Date(ano, mes - 1, dia)
+  data.setDate(data.getDate() + Number(dias))
+  return [data.getFullYear(), String(data.getMonth() + 1).padStart(2, '0'), String(data.getDate()).padStart(2, '0')].join('-')
+}
+
 export default function PaginaPagamentos() {
   const [alunos, atualizarAlunos] = useState([])
   const [matriculas, atualizarMatriculas] = useState([])
@@ -69,7 +76,34 @@ export default function PaginaPagamentos() {
   const matricula = aluno
     ? matriculas.find((item) => item.ativo && item.aluno?.id === aluno.pessoa?.id)
     : null
-  const plano = pagamentoEmEdicao?.plano || planos.find((item) => String(item.id) === planoId) || matricula?.plano
+  const planoSelecionado = planos.find((item) => String(item.id) === planoId)
+  const plano = pagamentoEmEdicao?.plano || planoSelecionado || matricula?.plano
+  const hoje = obterDataHoje()
+  const matriculaVigente = matricula?.dataVencimento >= hoje ? matricula : null
+  const pagamentosDaMatriculaCentavos = matriculaVigente
+    ? pagamentos
+      .filter((pagamento) => pagamento.ativo && pagamento.planoAluno?.id === matriculaVigente.id)
+      .reduce((total, pagamento) => total + Math.round(Number(pagamento.valor || 0) * 100), 0)
+    : 0
+  const valorContratado = matriculaVigente?.valorContratado ?? matriculaVigente?.plano?.valor
+  const valorContratadoCentavos = valorContratado == null
+    ? null
+    : Math.round(Number(valorContratado || 0) * 100)
+  const cicloQuitado = valorContratadoCentavos != null
+    && pagamentosDaMatriculaCentavos >= valorContratadoCentavos
+  let dataMaximaAcesso = ''
+  if (!pagamentoEmEdicao && planoSelecionado && Number(planoSelecionado.duracaoDias) > 0) {
+    const mesmoPlanoVigente = matriculaVigente
+      && String(matriculaVigente.plano?.id) === String(planoSelecionado.id)
+    if (!mesmoPlanoVigente) {
+      dataMaximaAcesso = somarDias(hoje, planoSelecionado.duracaoDias)
+    } else if (cicloQuitado) {
+      const dataBase = matriculaVigente.dataVencimento > hoje ? matriculaVigente.dataVencimento : hoje
+      dataMaximaAcesso = somarDias(dataBase, planoSelecionado.duracaoDias)
+    } else {
+      dataMaximaAcesso = matriculaVigente.dataVencimento
+    }
+  }
   const pagamentosFiltrados = pagamentos.filter((pagamento) => {
     const termo = pesquisaHistorico.toLocaleLowerCase()
     const correspondeTexto = [pagamento.aluno?.nome, pagamento.plano?.nome, pagamento.formaPagamento, String(pagamento.id)]
@@ -225,7 +259,7 @@ export default function PaginaPagamentos() {
               </option>)}
             </select>
             {!planos.length && <span>Nenhum plano ativo disponível.</span>}
-            {planos.length > 0 && <span>O primeiro pagamento cria a matrícula. Pagamentos seguintes quitam o ciclo vigente ou iniciam a renovação após a quitação; o acesso é liberado quando o total pago cobre o valor contratado.</span>}
+            {dataMaximaAcesso && <span>Data máxima de acesso prevista: {formatarDataLocal(dataMaximaAcesso)}.</span>}
           </label> : <p className="texto-auxiliar">Plano do pagamento: {pagamentoEmEdicao.plano?.nome || 'Não vinculado'}.</p>}
           <label className="campo-formulario">Valor recebido (R$)
             <input type="number" required min="0.01" step="0.01" value={valorPagamento}
